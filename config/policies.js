@@ -23,6 +23,7 @@ module.exports.policies = {
   // Administración de versiones
   'versionproceso/index': 'esAdministrador',
   'versionproceso/crear': 'esAdministrador',
+  'versionproceso/publicar': 'esAdministrador',
 
   // Administración de nodos
   'nodo/index': 'esAdministrador',

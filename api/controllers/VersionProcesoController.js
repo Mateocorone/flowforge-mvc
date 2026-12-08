@@ -89,6 +89,55 @@ module.exports = {
         error: 'No se pudo crear la versión'
       });
     }
+  },
+
+   // Validar y publicar una versión
+  publicar: async function (req, res) {
+    try {
+      // 1. Buscar la versión que viene en la URL
+      const version = await VersionProceso.findOne({ id: req.param('id') });
+
+      if (!version) {
+        return res.status(404).json({ error: 'La versión no existe' });
+      }
+
+      // 2. Solo se publica una versión en borrador
+      if (version.estado !== 'borrador') {
+        return res.status(409).json({ error: 'La versión ya está publicada' });
+      }
+
+      // 3. Validar el grafo con el servicio
+      const resultado = await ValidadorFlujoService.validarVersion(version.id);
+
+      if (!resultado.valido) {
+        return res.status(422).json({
+          error: 'La versión no cumple las reglas del flujo',
+          detalles: resultado.errores
+        });
+      }
+
+      // 4. Publicar solo si sigue en borrador
+      const actualizadas = await VersionProceso.update({
+        id: version.id,
+        estado: 'borrador'
+      }).set({
+        estado: 'publicada',
+        fechaPublicacion: new Date()
+      }).fetch();
+
+      if (actualizadas.length === 0) {
+        return res.status(409).json({ error: 'La versión ya fue publicada' });
+      }
+
+      return res.json({
+        mensaje: 'Versión publicada correctamente',
+        version: actualizadas[0]
+      });
+
+    } catch (error) {
+      sails.log.error('Error al publicar versión:', error);
+      return res.status(500).json({ error: 'No se pudo publicar la versión' });
+    }
   }
 
 };

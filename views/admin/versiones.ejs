@@ -98,6 +98,7 @@
               <th>Versión</th>
               <th>Estado</th>
               <th>Fecha de publicación</th>
+              <th>Acciones</th>
             </tr>
           </thead>
 
@@ -125,6 +126,16 @@
                     ? new Date(version.fechaPublicacion)
                         .toLocaleDateString('es-EC')
                     : 'No publicada' %>
+                </td>
+                <td>
+                  <% if (version.estado === 'borrador') { %>
+                    <button class="btn btn-sm btn-success btn-publicar"
+                            data-id="<%= version.id %>">
+                      Publicar
+                    </button>
+                  <% } else { %>
+                    <span class="text-muted">—</span>
+                  <% } %>
                 </td>
               </tr>
             <% }); %>
@@ -182,6 +193,41 @@
         console.error(error);
         alert('No se pudo conectar con el servidor');
       }
+    });
+
+        // Publicar versión
+    document.querySelectorAll('.btn-publicar').forEach(function (boton) {
+      boton.addEventListener('click', async function () {
+        const token = document.querySelector('input[name="_csrf"]').value;
+
+        try {
+          const respuesta = await fetch(
+            '/admin/versiones/' + boton.dataset.id + '/publicar',
+            {
+              method: 'POST',
+              headers: { 'X-CSRF-Token': token }
+            }
+          );
+
+          const resultado = await respuesta.json();
+
+          if (!respuesta.ok) {
+            // Mostrar todos los errores del validador
+            const detalles = resultado.detalles
+              ? '\n\n- ' + resultado.detalles.join('\n- ')
+              : '';
+            alert(resultado.error + detalles);
+            return;
+          }
+
+          alert(resultado.mensaje);
+          window.location.reload();
+
+        } catch (error) {
+          console.error(error);
+          alert('Error de comunicación con el servidor');
+        }
+      });
     });
   </script>
 
