@@ -26,6 +26,11 @@ module.exports = {
       min: 1
     },
 
+    esDefault:{
+      type: 'boolean',
+      defaultsTo: false
+    },
+
     version: {
       model: 'versionproceso',
       required: true

@@ -75,6 +75,46 @@
             <option value="">Selecciona primero una versión</option>
           </select>
         </div>
+                <!-- Condición: solo visible si el origen es Condición o Aprobación -->
+        <div id="bloqueCondicion" class="border rounded p-3 mb-3 bg-white" style="display:none">
+          <h6>Condición de la ruta</h6>
+
+          <div class="form-check mb-3">
+            <input class="form-check-input" type="checkbox" id="esDefault">
+            <label class="form-check-label" for="esDefault">
+              Ruta por defecto (se usa si ninguna otra condición se cumple)
+            </label>
+          </div>
+
+          <div id="camposCondicion" class="row g-2">
+            <div class="col-md-4">
+              <label for="campo" class="form-label">Campo</label>
+              <input id="campo" class="form-control" placeholder="Ej. monto o decision">
+            </div>
+
+            <div class="col-md-3">
+              <label for="operador" class="form-label">Operador</label>
+              <select id="operador" class="form-select">
+                <option value=">">&gt;</option>
+                <option value=">=">&gt;=</option>
+                <option value="<">&lt;</option>
+                <option value="<=">&lt;=</option>
+                <option value="==">==</option>
+                <option value="!=">!=</option>
+              </select>
+            </div>
+
+            <div class="col-md-3">
+              <label for="valor" class="form-label">Valor</label>
+              <input id="valor" class="form-control" placeholder="Ej. 1000 o aprobado">
+            </div>
+
+            <div class="col-md-2">
+              <label for="prioridad" class="form-label">Prioridad</label>
+              <input id="prioridad" type="number" min="1" value="1" class="form-control">
+            </div>
+          </div>
+        </div>
 
         <button type="submit" class="btn btn-primary">
           Registrar transición
@@ -95,6 +135,7 @@
               <th>Versión</th>
               <th>Origen</th>
               <th>Destino</th>
+              <th>Condicion</th>
             </tr>
           </thead>
 
@@ -107,6 +148,16 @@
                 </td>
                 <td><%= t.origen ? t.origen.nombre : '-' %></td>
                 <td><%= t.destino ? t.destino.nombre : '-' %></td>
+                                <td>
+                  <% if (t.esDefault) { %>
+                    <span class="badge bg-secondary">Por defecto</span>
+                  <% } else if (t.condicionJson && t.condicionJson.campo) { %>
+                    <code><%= t.condicionJson.campo %> <%= t.condicionJson.operador %> <%= t.condicionJson.valor %></code>
+                    <small class="text-muted">(P<%= t.prioridad %>)</small>
+                  <% } else { %>
+                    -
+                  <% } %>
+                </td>
               </tr>
             <% }); %>
           </tbody>
@@ -169,6 +220,26 @@
 
     versionSelect.addEventListener('change', actualizarNodos);
 
+        const bloqueCondicion = document.getElementById('bloqueCondicion');
+        const camposCondicion = document.getElementById('camposCondicion');
+        const esDefaultCheck = document.getElementById('esDefault');
+
+    // Mostrar la condición solo si el origen es Condición o Aprobación
+        function actualizarCondicion() {
+          const nodo = nodos.find(n => String(n.id) === origenSelect.value);
+          const llevaCondicion = nodo && ['condicion', 'aprobacion'].includes(nodo.tipo);
+
+          bloqueCondicion.style.display = llevaCondicion ? 'block' : 'none';
+        }
+
+    // Si es ruta por defecto, no se pide campo/operador/valor
+        esDefaultCheck.addEventListener('change', function () {
+          camposCondicion.style.display = esDefaultCheck.checked ? 'none' : 'flex';
+        });
+
+        origenSelect.addEventListener('change', actualizarCondicion);
+        versionSelect.addEventListener('change', actualizarCondicion);
+
     document.getElementById('formTransicion')
       .addEventListener('submit', async function (event) {
 
@@ -178,7 +249,12 @@
           nombre: document.getElementById('nombre').value,
           version: versionSelect.value,
           origen: origenSelect.value,
-          destino: destinoSelect.value
+          destino: destinoSelect.value,
+          campo: document.getElementById('campo').value.trim(),
+          operador: document.getElementById('operador').value,
+          valor: document.getElementById('valor').value.trim(),
+          prioridad: document.getElementById('prioridad').value,
+          esDefault: esDefaultCheck.checked
         };
 
         try {

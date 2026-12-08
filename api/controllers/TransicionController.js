@@ -42,7 +42,12 @@ module.exports = {
         nombre,
         version,
         origen,
-        destino
+        destino,
+        campo,
+        operador,
+        valor,
+        prioridad,
+        esDefault
       } = req.body;
 
       // 1. Validar el nombre
@@ -133,14 +138,50 @@ module.exports = {
         });
       }
 
-      // 10. Guardar
+      // 10. Condición: solo en salidas de Condición o Aprobación
+      let condicionJson = {};
+      let esRutaDefault = false;
+      const prioridadNum = Number(prioridad) || 1;
+
+      if (['condicion', 'aprobacion'].includes(origenDB.tipo)) {
+        esRutaDefault = esDefault === 'true' || esDefault === true;
+
+        if (esRutaDefault) {
+          // Solo una ruta por defecto por nodo
+          const yaDefault = await Transicion.findOne({ origen: origenDB.id, esDefault: true });
+          if (yaDefault) {
+            return res.status(409).json({ error: 'Este nodo ya tiene una ruta por defecto' });
+          }
+        } else {
+          const operadores = ['>', '>=', '<', '<=', '==', '!='];
+          if (typeof campo !== 'string' || !/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(campo)) {
+            return res.status(400).json({ error: 'Campo de condición inválido' });
+          }
+          if (!operadores.includes(operador)) {
+            return res.status(400).json({ error: 'Operador inválido' });
+          }
+          if (valor === undefined || String(valor).trim() === '') {
+            return res.status(400).json({ error: 'Valor de condición requerido' });
+          }
+          // Guardar como número si lo es; si no, como texto
+          const valorNum = Number(valor);
+          condicionJson = {
+            campo,
+            operador,
+            valor: Number.isFinite(valorNum) ? valorNum : String(valor).trim()
+          };
+        }
+      }
+
+      // 11. Guardar
       const transicion = await Transicion.create({
         nombre: nombre.trim(),
         version: versionDB.id,
         origen: origenDB.id,
         destino: destinoDB.id,
-        condicionJson: {},
-        prioridad: 1
+        condicionJson,
+        prioridad: prioridadNum,
+        esDefault: esRutaDefault
       }).fetch();
 
       return res.status(201).json({
