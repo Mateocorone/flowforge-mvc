@@ -24,6 +24,14 @@ module.exports.bootstrap = async function() {
     {
       nombre: 'Aprobador',
       descripcion: 'Aprueba o rechaza solicitudes'
+    },
+    {
+      nombre: 'Supervisor',
+      descripcion: 'Aprueba compras de monto bajo'
+    },
+    {
+      nombre: 'Gerente',
+      descripcion: 'Aprueba compras de monto alto'
     }
 
   ];

@@ -18,10 +18,13 @@ module.exports = {
         .populate('proceso')
         .sort('createdAt DESC');
 
+      const roles = await Rol.find().sort('nombre ASC');
+
       return res.view('admin/nodos', {
         layout: false,
         nodos,
         versiones,
+        roles,
           _csrf: req.csrfToken()
 
       });
@@ -35,7 +38,7 @@ module.exports = {
   // Registrar un nodo
   crear: async function (req, res) {
     try {
-      const { nombre, tipo, version } = req.body;
+      const { nombre, tipo, version, rol } = req.body;
 
       // Validar nombre
       if (
@@ -94,12 +97,27 @@ module.exports = {
         }
       }
 
+            // Un nodo Aprobación debe tener un rol responsable
+      let configJson = {};
+
+      if (tipo === 'aprobacion') {
+        const rolDB = rol ? await Rol.findOne({ id: rol }) : null;
+
+        if (!rolDB) {
+          return res.badRequest({
+            error: 'Selecciona un rol válido para la aprobación'
+          });
+        }
+
+        configJson = { rolId: rolDB.id, rolNombre: rolDB.nombre };
+      }
+
       // Guardar el nodo
       const nodo = await Nodo.create({
         nombre: nombre.trim(),
         tipo,
         version: versionExistente.id,
-        configJson: {},
+        configJson,
         posX: 0,
         posY: 0
       }).fetch();

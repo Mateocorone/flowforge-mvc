@@ -89,6 +89,19 @@
           </select>
         </div>
 
+        <div class="mb-3" id="bloqueRol" style="display:none">
+          <label for="rol" class="form-label">
+            Rol responsable de aprobar
+          </label>
+
+          <select id="rol" class="form-select">
+            <option value="">Selecciona un rol</option>
+            <% roles.forEach(function(r) { %>
+              <option value="<%= r.id %>"><%= r.nombre %></option>
+            <% }); %>
+          </select>
+        </div>
+
         <button type="submit" class="btn btn-primary">
           Registrar nodo
         </button>
@@ -141,6 +154,13 @@
   </main>
 
   <script>
+
+        // Mostrar el rol solo si el nodo es de Aprobación
+    document.getElementById('tipo').addEventListener('change', function () {
+      document.getElementById('bloqueRol').style.display =
+        this.value === 'aprobacion' ? 'block' : 'none';
+    });
+    
     document.getElementById('formNodo')
       .addEventListener('submit', async function(event) {
 
@@ -149,7 +169,8 @@
         const datos = {
           version: document.getElementById('version').value,
           nombre: document.getElementById('nombre').value,
-          tipo: document.getElementById('tipo').value
+          tipo: document.getElementById('tipo').value,
+          rol: document.getElementById('rol').value
         };
 
         try {
