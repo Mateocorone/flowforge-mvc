@@ -9,6 +9,7 @@
  * https://sailsjs.com/config/bootstrap
  */
 
+const bcrypt = require('bcrypt');
 module.exports.bootstrap = async function() {
 
   const rolesIniciales = [
@@ -51,6 +52,27 @@ module.exports.bootstrap = async function() {
     }
   }
 
+  const {adminEmail,adminPassword} = sails.config.custom;
+
+  if (adminEmail && adminPassword)  {
+    const adminExistente = await Usuario.findOne ({ email: adminEmail});
+    
+    if (!adminExistente) {
+      const rolAdmin = await Rol.findOne({ nombre: 'Administrador'});
+      const passwordHash = await bcrypt.hash(adminPassword, 12);
+
+      await Usuario.create({
+        nombre: 'Administrador',
+        email: adminEmail,
+        passwordHash,
+        rol: rolAdmin.id
+      });
+
+      sails.log.info('Administrador inicial creado: ' + adminEmail);
+    }
+  } else {
+    sails.log.warn('Falta adminEmail o adminPassword en config/local.js');
+  }
 
   // By convention, this is a good place to set up fake data during development.
   //
