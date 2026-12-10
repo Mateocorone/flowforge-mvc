@@ -31,6 +31,9 @@ module.exports.policies = {
 
   // Administración de transiciones
   'transicion/index': 'esAdministrador',
-  'transicion/crear': 'esAdministrador'
+  'transicion/crear': 'esAdministrador',
+
+    // Solicitudes (cualquier usuario con sesión)
+  'instancia/crear': 'estaAutenticado'
 
 };
