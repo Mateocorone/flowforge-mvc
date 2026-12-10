@@ -53,6 +53,66 @@ module.exports = {
         });
     },
 
+        // Avanza la instancia hasta que llegue a una Aprobación, a un Fin o a un error
+    avanzar: async function (instanciaId) {
+        const motor = module.exports;
+        const MAX_PASOS = 50;   // protección extra contra bucles
+
+        for (let paso = 0; paso < MAX_PASOS; paso++) {
+
+            // 1. Leer siempre el estado fresco desde la base
+            const instancia = await InstanciaProceso.findOne({ id: instanciaId });
+            if (!instancia || instancia.estado !== 'en_curso') {
+                return instancia;
+            }
+
+            const nodo = await Nodo.findOne({ id: instancia.nodoActual });
+            if (!nodo) {
+                await motor.marcarError(instancia, { id: instancia.nodoActual }, 'El nodo actual no existe');
+                return InstanciaProceso.findOne({ id: instanciaId });
+            }
+
+            // 2. Fin: cerrar la instancia
+            if (nodo.tipo === 'fin') {
+                await motor.finalizar(instancia, nodo);
+                return InstanciaProceso.findOne({ id: instanciaId });
+            }
+
+            // 3. Aprobación: detenerse; decide una persona (KAN-29)
+            if (nodo.tipo === 'aprobacion') {
+                return instancia;
+            }
+
+            // 4. Inicio o Condición: elegir la siguiente transición
+            const salidas = await Transicion.find({ origen: nodo.id });
+            let siguiente = null;
+
+            if (nodo.tipo === 'inicio') {
+                siguiente = salidas[0] || null;
+            } else if (nodo.tipo === 'condicion') {
+                siguiente = elegirTransicion(salidas, instancia.datosJson);
+            }
+
+            // 5. Sin ruta aplicable: error controlado (CP-12)
+            if (!siguiente) {
+                await motor.marcarError(
+                    instancia,
+                    nodo,
+                    'No hay ninguna ruta aplicable desde "' + nodo.nombre + '"'
+                );
+                return InstanciaProceso.findOne({ id: instanciaId });
+            }
+
+            // 6. Moverse y repetir el ciclo desde el nuevo nodo
+            await motor.moverA(instancia, siguiente);
+        }
+
+        // Si llega aquí, superó el máximo de pasos
+        const instancia = await InstanciaProceso.findOne({ id: instanciaId });
+        await motor.marcarError(instancia, { id: instancia.nodoActual }, 'Se superó el máximo de pasos permitido');
+        return InstanciaProceso.findOne({ id: instanciaId });
+    },
+
     // Cierra la instancia al llegar a un nodo Fin
     finalizar: async function (instancia, nodoFin) {
         await InstanciaProceso.updateOne({ id: instancia.id, estado: 'en_curso' })
