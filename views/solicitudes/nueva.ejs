@@ -100,7 +100,11 @@
           return;
         }
 
-        alert(resultado.mensaje + ' (#' + resultado.instanciaId + ')');
+        alert(
+          resultado.mensaje + ' (#' + resultado.instanciaId + ')\n' +
+          'Estado: ' + resultado.estado + '\n' +
+          'Ahora en: ' + resultado.nodoActual
+        );
         window.location.reload();
 
       } catch (error) {

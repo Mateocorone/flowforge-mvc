@@ -15,16 +15,23 @@ module.exports = {
                 datos[clave] = (valor !== '' && !isNaN(numero)) ? numero : valor;
             });
 
-            const instancia = await MotorFlujoService.iniciarInstancia(
-                versionId,
-                req.usuario.id,
-                datos
-            );
+                 const instancia = await MotorFlujoService.iniciarInstancia(
+                    versionId,
+                    req.usuario.id,
+                    datos
+                );
 
-            return res.status(201).json({
-                mensaje: 'Solicitud creada',
-                instanciaId: instancia.id
-            });
+                // El motor la hace avanzar hasta donde pueda (Aprobación, Fin o error)
+                const actual = await MotorFlujoService.avanzar(instancia.id);
+                const nodo = await Nodo.findOne({ id: actual.nodoActual });
+
+                return res.status(201).json({
+                    mensaje: 'Solicitud creada',
+                    instanciaId: actual.id,
+                    estado: actual.estado,
+                    nodoActual: nodo ? nodo.nombre : null,
+                    resultado: actual.resultado
+                });
             
         }catch (error) {
 
