@@ -1,5 +1,8 @@
 module.exports = {
     
+    evaluarCondicion: evaluarCondicion,
+    elegirTransicion: elegirTransicion,
+
     iniciarInstancia: async function (versionId, solicitanteId, datos) {
         
         const version = await VersionProceso.findOne({ id: versionId });
@@ -39,4 +42,53 @@ function crearError(status, mensaje) {
     const error = new Error(mensaje);
     error.status = status;
     return error;   
+}
+
+function evaluarCondicion(condicion, datos) {
+    if(!condicion || !condicion.campo) {
+        return false;
+    }
+
+    const actual = (datos || {})[condicion.campo];
+    if (actual === undefined || actual === null || actual === '') {
+        return false;
+    }
+
+    let a = actual;
+    let b = condicion.valor;
+
+    const ambosNumeros = b !== '' && b !== null && b !== undefined &&
+        !isNaN(Number(a)) && !isNaN(Number(b));
+
+    if (ambosNumeros) {
+        a = Number(a);
+        b = Number(b);
+    } else {
+        a = String(a).trim();
+        b = String(b).trim();
+    }
+
+    switch (condicion.operador) {
+        case '>':  return a > b;
+        case '>=': return a >= b;
+        case '<':  return a < b;
+        case '<=': return a <= b;
+        case '==': return a === b;
+        case '!=': return a !== b;
+        default:   return false;
+    }
+}
+
+function elegirTransicion(salidas, datos) {
+    const conRegla = salidas
+        .filter(t => !t.esDefault)
+        .sort((x, y) => (x.prioridad - y.prioridad) || (x.id - y.id));
+
+    for (const t of conRegla) {
+        if (evaluarCondicion(t.condicionJson, datos)) {
+            return t;
+        }
+    }
+
+    return salidas.find(t => t.esDefault) || null;
 }
