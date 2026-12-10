@@ -80,6 +80,7 @@ module.exports = {
 
             // 3. Aprobación: detenerse; decide una persona (KAN-29)
             if (nodo.tipo === 'aprobacion') {
+                await motor.crearTarea(instancia, nodo);
                 return instancia;
             }
 
@@ -111,6 +112,38 @@ module.exports = {
         const instancia = await InstanciaProceso.findOne({ id: instanciaId });
         await motor.marcarError(instancia, { id: instancia.nodoActual }, 'Se superó el máximo de pasos permitido');
         return InstanciaProceso.findOne({ id: instanciaId });
+    },
+
+        // Crea la tarea de aprobación para el rol del nodo (solo una vez)
+    crearTarea: async function (instancia, nodo) {
+
+        // Si ya hay una tarea pendiente para esta instancia y este nodo, no duplicar
+        const existente = await TareaAprobacion.findOne({
+            instancia: instancia.id,
+            nodo: nodo.id,
+            estado: 'pendiente'
+        });
+        if (existente) {
+            return existente;
+        }
+
+        const tarea = await TareaAprobacion.create({
+            instancia: instancia.id,
+            nodo: nodo.id,
+            rolAsignado: nodo.configJson.rolId
+        }).fetch();
+
+        await HistorialEvento.create({
+            tipoEvento: 'tarea_creada',
+            instancia: instancia.id,
+            nodo: nodo.id,
+            detalleJson: {
+                tareaId: tarea.id,
+                rol: nodo.configJson.rolNombre
+            }
+        });
+
+        return tarea;
     },
 
     // Cierra la instancia al llegar a un nodo Fin
