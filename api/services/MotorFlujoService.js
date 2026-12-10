@@ -34,6 +34,53 @@ module.exports = {
         });
 
         return instancia;
+    },
+
+        // Mueve la instancia por una transición y lo registra
+    moverA: async function (instancia, transicion) {
+        await InstanciaProceso.updateOne({ id: instancia.id, estado: 'en_curso' })
+            .set({ nodoActual: transicion.destino });
+
+        await HistorialEvento.create({
+            tipoEvento: 'transicion',
+            instancia: instancia.id,
+            nodo: transicion.destino,
+            detalleJson: {
+                transicion: transicion.nombre,
+                desde: transicion.origen,
+                hacia: transicion.destino
+            }
+        });
+    },
+
+    // Cierra la instancia al llegar a un nodo Fin
+    finalizar: async function (instancia, nodoFin) {
+        await InstanciaProceso.updateOne({ id: instancia.id, estado: 'en_curso' })
+            .set({
+                estado: 'finalizada',
+                resultado: nodoFin.nombre,
+                finalizadoEn: new Date()
+            });
+
+        await HistorialEvento.create({
+            tipoEvento: 'instancia_finalizada',
+            instancia: instancia.id,
+            nodo: nodoFin.id,
+            detalleJson: { resultado: nodoFin.nombre }
+        });
+    },
+
+    // Detiene la instancia con un error controlado (no revienta el servidor)
+    marcarError: async function (instancia, nodo, mensaje) {
+        await InstanciaProceso.updateOne({ id: instancia.id, estado: 'en_curso' })
+            .set({ estado: 'error', resultado: mensaje });
+
+        await HistorialEvento.create({
+            tipoEvento: 'error',
+            instancia: instancia.id,
+            nodo: nodo.id,
+            detalleJson: { mensaje: mensaje }
+        });
     }
 
 };
