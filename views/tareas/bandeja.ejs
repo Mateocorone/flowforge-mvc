@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mis tareas | FlowForge</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+  <header class="bg-primary text-white py-3">
+    <div class="container d-flex justify-content-between align-items-center">
+      <span class="h4 mb-0 fw-bold">FlowForge</span>
+      <form action="/logout" method="POST" class="m-0">
+        <input type="hidden" name="_csrf" value="<%= _csrf %>">
+        <button class="btn btn-outline-light btn-sm" type="submit">Cerrar sesi&oacute;n</button>
+      </form>
+    </div>
+  </header>
+
+  <main class="container py-4">
+    <h2>Tareas pendientes</h2>
+    <p class="text-muted">Rol: <strong><%= rol ? rol.nombre : '—' %></strong></p>
+
+    <% if (tareas.length === 0) { %>
+      <div class="alert alert-info">No tienes tareas pendientes.</div>
+    <% } else { %>
+      <div class="card p-3">
+        <table class="table align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Solicitud</th>
+              <th>Paso</th>
+              <th>Solicitante</th>
+              <th>Datos</th>
+              <th style="width: 30%">Decisi&oacute;n</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% tareas.forEach(function(t) { %>
+              <tr>
+                <td>#<%= t.instancia.id %></td>
+                <td><%= t.nodo.nombre %></td>
+                <td><%= nombres[t.instancia.solicitante] || '—' %></td>
+                <td>
+                  <% Object.keys(t.instancia.datosJson || {}).forEach(function(k) { %>
+                    <div><strong><%= k %>:</strong> <%= t.instancia.datosJson[k] %></div>
+                  <% }); %>
+                </td>
+                <td>
+                  <textarea class="form-control form-control-sm mb-2 comentario"
+                            data-id="<%= t.id %>" maxlength="500"
+                            placeholder="Comentario (opcional)"></textarea>
+                  <button class="btn btn-success btn-sm btn-decidir"
+                          data-id="<%= t.id %>" data-decision="aprobado">Aprobar</button>
+                  <button class="btn btn-outline-danger btn-sm btn-decidir"
+                          data-id="<%= t.id %>" data-decision="rechazado">Rechazar</button>
+                </td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </main>
+
+  <!-- El script de Aprobar/Rechazar va en el pedazo A4 -->
+
+</body>
+</html>

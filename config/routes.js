@@ -39,6 +39,8 @@ module.exports.routes = {
   'POST /solicitudes': 'InstanciaController.crear',
   'GET /solicitudes/nueva': 'InstanciaController.nueva',
 
+    'GET /tareas': 'TareaController.bandeja',
+
   'GET /login': 'AuthController.login',
   'POST /login': 'AuthController.ingresar',
   'POST /logout': 'AuthController.salir',
