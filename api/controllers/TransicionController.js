@@ -196,6 +196,27 @@ module.exports = {
         error: 'No se pudo crear la transición'
       });
     }
+  },
+
+  eliminar: async function (req, res) {
+    try {
+      const transicion = await Transicion.findOne({ id: req.param('id')})
+        .populate('version');
+
+      if (!transicion) {
+        return res.status(404).json({ error: 'La transicion no existe'});
+      }
+
+      if (!transicion.version || transicion.version.estado !== 'borrador') {
+        return res.status(409).json({ error: 'No se puede modificar una version publicada'});
+      }
+      await Transicion.destroyOne({ id: transicion.id });
+
+      return res.json({ mensaje: 'Transicion eliminada'});
+    } catch (error) {
+      sails.log.error('Error al eliminar transicion:', error);
+      return res.status(500).json({ error: 'No se pudo eliminar la transicion'});
+    }
   }
 
 };

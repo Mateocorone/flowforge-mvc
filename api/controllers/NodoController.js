@@ -134,6 +134,39 @@ module.exports = {
         error: 'No se pudo registrar el nodo'
       });
     }
+  },
+
+    // Eliminar un nodo y sus conexiones (solo en borrador)
+  eliminar: async function (req, res) {
+    try {
+      const nodo = await Nodo.findOne({ id: req.param('id') })
+        .populate('version');
+
+      if (!nodo) {
+        return res.status(404).json({ error: 'El nodo no existe' });
+      }
+
+      if (!nodo.version || nodo.version.estado !== 'borrador') {
+        return res.status(409).json({ error: 'No se puede modificar una versión publicada' });
+      }
+
+      // 1. Borrar las transiciones que entran o salen del nodo
+      await Transicion.destroy({
+        or: [
+          { origen: nodo.id },
+          { destino: nodo.id }
+        ]
+      });
+
+      // 2. Borrar el nodo
+      await Nodo.destroyOne({ id: nodo.id });
+
+      return res.json({ mensaje: 'Nodo y sus conexiones eliminados' });
+
+    } catch (error) {
+      sails.log.error('Error al eliminar nodo:', error);
+      return res.status(500).json({ error: 'No se pudo eliminar el nodo' });
+    }
   }
 
 };

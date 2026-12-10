@@ -29,7 +29,8 @@ module.exports.policies = {
   // Administración de nodos
   'nodo/index': 'esAdministrador',
   'nodo/crear': 'esAdministrador',
-
+  'nodo/eliminar': 'esAdministrador',
+  'transicion/eliminar': 'esAdministrador',
   // Administración de transiciones
   'transicion/index': 'esAdministrador',
   'transicion/crear': 'esAdministrador',
