@@ -27,6 +27,7 @@ module.exports.routes = {
   'GET /admin/versiones': 'VersionProcesoController.index',
   'POST /admin/versiones': 'VersionProcesoController.crear',
   'POST /admin/versiones/:id/publicar': 'VersionProcesoController.publicar',
+  'GET /admin/versiones/:id/disenar': 'VersionProcesoController.disenar',
 
   'GET /admin/nodos': 'NodoController.index',
   'POST /admin/nodos': 'NodoController.crear',

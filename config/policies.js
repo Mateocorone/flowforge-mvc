@@ -24,6 +24,7 @@ module.exports.policies = {
   'versionproceso/index': 'esAdministrador',
   'versionproceso/crear': 'esAdministrador',
   'versionproceso/publicar': 'esAdministrador',
+  'versionproceso/disenar': 'esAdministrador',
 
   // Administración de nodos
   'nodo/index': 'esAdministrador',

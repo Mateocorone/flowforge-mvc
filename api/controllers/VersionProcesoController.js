@@ -30,6 +30,50 @@ module.exports = {
     }
   },
 
+    // Pantalla única para diseñar una versión: nodos + transiciones
+  disenar: async function (req, res) {
+    try {
+      // 1. La versión viene en la URL
+      const version = await VersionProceso.findOne({ id: req.param('id') })
+        .populate('proceso');
+
+      if (!version) {
+        return res.notFound();
+      }
+
+      // 2. Solo lo de esta versión
+      const nodos = await Nodo.find({ version: version.id }).sort('id ASC');
+
+      const transiciones = await Transicion.find({ version: version.id })
+        .populate('origen')
+        .populate('destino')
+        .sort('id ASC');
+
+      const roles = await Rol.find().sort('nombre ASC');
+
+      // 3. Campos ya usados en condiciones, para sugerirlos en el combo
+      const campos = [...new Set(
+        transiciones
+          .map(t => t.condicionJson && t.condicionJson.campo)
+          .filter(c => c && c !== 'decision')
+      )];
+
+      return res.view('admin/disenador', {
+        layout: false,
+        version,
+        nodos,
+        transiciones,
+        roles,
+        campos,
+        _csrf: req.csrfToken()
+      });
+
+    } catch (error) {
+      sails.log.error('Error al cargar diseñador:', error);
+      return res.serverError();
+    }
+  },
+
   // Crear una versión en estado borrador
   crear: async function (req, res) {
     try {

@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dise&ntilde;ador | FlowForge</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+  <%- include('partials/header', { paginaActual: '/admin/versiones' }) %>
+
+  <% const esBorrador = version.estado === 'borrador'; %>
+
+  <main class="container py-4">
+
+    <!-- Encabezado: qué versión estoy diseñando -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <a href="/admin/versiones" class="text-decoration-none">&larr; Versiones</a>
+        <h2 class="mb-1">
+          <%= version.proceso ? version.proceso.nombre : 'Sin proceso' %> &middot; v<%= version.numero %>
+        </h2>
+        <span class="badge <%= esBorrador ? 'bg-secondary' : 'bg-success' %>">
+          <%= version.estado %>
+        </span>
+      </div>
+
+      <% if (esBorrador) { %>
+        <button id="btnPublicar" class="btn btn-success">Publicar</button>
+      <% } %>
+    </div>
+
+    <% if (!esBorrador) { %>
+      <div class="alert alert-info">
+        Esta versi&oacute;n est&aacute; publicada y no se puede modificar.
+      </div>
+    <% } %>
+
+    <!-- ================= NODOS ================= -->
+    <section class="card p-4 mb-4">
+      <h3 class="h5">Nodos</h3>
+
+      <% if (esBorrador) { %>
+        <form id="formNodo" class="row g-2 align-items-end mb-3">
+          <div class="col-md-4">
+            <label for="nodoNombre" class="form-label">Nombre</label>
+            <input id="nodoNombre" class="form-control" maxlength="100" required>
+          </div>
+
+          <div class="col-md-3">
+            <label for="nodoTipo" class="form-label">Tipo</label>
+            <select id="nodoTipo" class="form-select">
+              <option value="inicio">Inicio</option>
+              <option value="condicion">Condici&oacute;n</option>
+              <option value="aprobacion">Aprobaci&oacute;n</option>
+              <option value="fin">Fin</option>
+            </select>
+          </div>
+
+          <!-- Solo se muestra si el tipo es Aprobación -->
+          <div class="col-md-3 d-none" id="grupoRol">
+            <label for="nodoRol" class="form-label">Rol que aprueba</label>
+            <select id="nodoRol" class="form-select">
+              <% roles.forEach(function(r) { %>
+                <option value="<%= r.id %>"><%= r.nombre %></option>
+              <% }); %>
+            </select>
+          </div>
+
+          <div class="col-md-2">
+            <button type="submit" class="btn btn-primary w-100">Agregar</button>
+          </div>
+        </form>
+      <% } %>
+
+      <table class="table table-sm align-middle">
+        <thead>
+          <tr>
+            <th>Nombre</th>
+            <th>Tipo</th>
+            <th>Rol</th>
+            <% if (esBorrador) { %><th></th><% } %>
+          </tr>
+        </thead>
+        <tbody>
+          <% nodos.forEach(function(n) { %>
+            <tr>
+              <td><%= n.nombre %></td>
+              <td><%= n.tipo %></td>
+              <td><%= n.configJson && n.configJson.rolNombre ? n.configJson.rolNombre : '—' %></td>
+              <% if (esBorrador) { %>
+                <td class="text-end">
+                  <button class="btn btn-sm btn-outline-danger btn-eliminar"
+                          data-url="/admin/nodos/<%= n.id %>/eliminar">
+                    Eliminar
+                  </button>
+                </td>
+              <% } %>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </section>
+
+        <!-- ================= TRANSICIONES ================= -->
+    <section class="card p-4 mb-4">
+      <h3 class="h5">Transiciones</h3>
+
+      <% if (esBorrador) { %>
+        <form id="formTransicion" class="mb-3">
+          <div class="row g-2">
+            <!-- Un Fin no puede tener salidas: no aparece en "Desde" -->
+            <div class="col-md-4">
+              <label for="tOrigen" class="form-label">Desde</label>
+              <select id="tOrigen" class="form-select" required>
+                <option value="">Selecciona</option>
+                <% nodos.filter(n => n.tipo !== 'fin').forEach(function(n) { %>
+                  <option value="<%= n.id %>" data-tipo="<%= n.tipo %>"><%= n.nombre %></option>
+                <% }); %>
+              </select>
+            </div>
+
+            <!-- Un Inicio no puede tener entradas: no aparece en "Hacia" -->
+            <div class="col-md-4">
+              <label for="tDestino" class="form-label">Hacia</label>
+              <select id="tDestino" class="form-select" required>
+                <option value="">Selecciona</option>
+                <% nodos.filter(n => n.tipo !== 'inicio').forEach(function(n) { %>
+                  <option value="<%= n.id %>"><%= n.nombre %></option>
+                <% }); %>
+              </select>
+            </div>
+
+            <div class="col-md-4">
+              <label for="tNombre" class="form-label">Nombre</label>
+              <input id="tNombre" class="form-control" maxlength="100" required>
+            </div>
+          </div>
+
+          <!-- Solo si sale de una Condición -->
+          <div id="grupoCondicion" class="row g-2 mt-1 d-none">
+            <div class="col-md-3">
+              <label for="tCampo" class="form-label">Campo</label>
+              <input id="tCampo" class="form-control" list="listaCampos" placeholder="Ej. monto">
+              <datalist id="listaCampos">
+                <% campos.forEach(function(c) { %>
+                  <option value="<%= c %>">
+                <% }); %>
+              </datalist>
+            </div>
+
+            <div class="col-md-2">
+              <label for="tOperador" class="form-label">Operador</label>
+              <select id="tOperador" class="form-select">
+                <option value=">">&gt;</option>
+                <option value=">=">&gt;=</option>
+                <option value="<">&lt;</option>
+                <option value="<=">&lt;=</option>
+                <option value="==">==</option>
+                <option value="!=">!=</option>
+              </select>
+            </div>
+
+            <div class="col-md-3">
+              <label for="tValor" class="form-label">Valor</label>
+              <input id="tValor" class="form-control" placeholder="Ej. 1000">
+            </div>
+
+            <div class="col-md-2">
+              <label for="tPrioridad" class="form-label">Prioridad</label>
+              <input id="tPrioridad" type="number" min="1" value="1" class="form-control">
+            </div>
+
+            <div class="col-md-2 d-flex align-items-end">
+              <div class="form-check mb-2">
+                <input id="tDefault" type="checkbox" class="form-check-input">
+                <label for="tDefault" class="form-check-label">Por defecto</label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Solo si sale de una Aprobación: nada que escribir -->
+          <div id="grupoDecision" class="row g-2 mt-1 d-none">
+            <div class="col-md-4">
+              <label for="tDecision" class="form-label">Cuando el aprobador decide</label>
+              <select id="tDecision" class="form-select">
+                <option value="aprobado">aprobado</option>
+                <option value="rechazado">rechazado</option>
+              </select>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary mt-3">Agregar transici&oacute;n</button>
+        </form>
+      <% } %>
+
+      <table class="table table-sm align-middle">
+        <thead>
+          <tr>
+            <th>Desde</th>
+            <th>Hacia</th>
+            <th>Regla</th>
+            <th>Prioridad</th>
+            <% if (esBorrador) { %><th></th><% } %>
+          </tr>
+        </thead>
+        <tbody>
+          <% transiciones.forEach(function(t) { %>
+            <% const c = t.condicionJson || {}; %>
+            <tr>
+              <td><%= t.origen ? t.origen.nombre : '?' %></td>
+              <td><%= t.destino ? t.destino.nombre : '?' %></td>
+              <td>
+                <% if (t.esDefault) { %>
+                  <span class="badge bg-warning text-dark">por defecto</span>
+                <% } else if (c.campo) { %>
+                  <code><%= c.campo %> <%= c.operador %> <%= c.valor %></code>
+                <% } else { %>
+                  &mdash;
+                <% } %>
+              </td>
+              <td><%= t.prioridad %></td>
+              <% if (esBorrador) { %>
+                <td class="text-end">
+                  <button class="btn btn-sm btn-outline-danger btn-eliminar"
+                          data-url="/admin/transiciones/<%= t.id %>/eliminar">
+                    Eliminar
+                  </button>
+                </td>
+              <% } %>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </section>
+
+  </main>
+
+    <script>
+    const versionId = '<%= version.id %>';
+    const token = document.querySelector('input[name="_csrf"]').value;
+
+    // ===== Ayudante: POST con JSON + CSRF; muestra el error si falla =====
+    async function enviar(url, datos) {
+      try {
+        const respuesta = await fetch(url, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': token
+          },
+          body: JSON.stringify(datos || {})
+        });
+
+        // Si el servidor no responde JSON (ej. 404 en HTML), no reventar
+        const texto = await respuesta.text();
+        let resultado;
+        try {
+          resultado = JSON.parse(texto);
+        } catch (e) {
+          resultado = { error: 'Error HTTP ' + respuesta.status };
+        }
+
+        if (!respuesta.ok) {
+          const detalles = resultado.detalles
+            ? '\n\n- ' + resultado.detalles.join('\n- ')
+            : '';
+          alert((resultado.error || 'Ocurrió un error') + detalles);
+          return null;
+        }
+        return resultado;
+
+      } catch (error) {
+        console.error(error);
+        alert('No se pudo conectar con el servidor');
+        return null;
+      }
+    }
+
+    // ===== NODOS =====
+    const formNodo = document.getElementById('formNodo');
+
+    if (formNodo) {
+      const nodoNombre = document.getElementById('nodoNombre');
+      const nodoTipo = document.getElementById('nodoTipo');
+      const nodoRol = document.getElementById('nodoRol');
+      const grupoRol = document.getElementById('grupoRol');
+
+      // Mostrar el combo de rol solo para Aprobación
+      nodoTipo.addEventListener('change', function () {
+        grupoRol.classList.toggle('d-none', nodoTipo.value !== 'aprobacion');
+      });
+
+      formNodo.addEventListener('submit', async function (event) {
+        event.preventDefault();
+
+        const datos = {
+          nombre: nodoNombre.value,
+          tipo: nodoTipo.value,
+          version: versionId
+        };
+        if (nodoTipo.value === 'aprobacion') {
+          datos.rol = nodoRol.value;
+        }
+
+        if (await enviar('/admin/nodos', datos)) {
+          window.location.reload();
+        }
+      });
+    }
+
+    // ===== TRANSICIONES =====
+    const formTransicion = document.getElementById('formTransicion');
+
+    if (formTransicion) {
+      const tOrigen = document.getElementById('tOrigen');
+      const tDestino = document.getElementById('tDestino');
+      const tNombre = document.getElementById('tNombre');
+      const tCampo = document.getElementById('tCampo');
+      const tOperador = document.getElementById('tOperador');
+      const tValor = document.getElementById('tValor');
+      const tPrioridad = document.getElementById('tPrioridad');
+      const tDefault = document.getElementById('tDefault');
+      const tDecision = document.getElementById('tDecision');
+      const grupoCondicion = document.getElementById('grupoCondicion');
+      const grupoDecision = document.getElementById('grupoDecision');
+
+      // Tipo del nodo origen (sale del data-tipo de la opción)
+      function tipoOrigen() {
+        return tOrigen.selectedOptions[0].dataset.tipo || '';
+      }
+
+      // Proponer un nombre a partir de origen y destino (editable)
+      function sugerirNombre() {
+        const o = tOrigen.selectedOptions[0];
+        const d = tDestino.selectedOptions[0];
+        if (!o.value || !d.value) return;
+
+        let texto = o.text.trim() + ' → ' + d.text.trim();
+        if (tipoOrigen() === 'aprobacion') {
+          texto = o.text.trim() + ': ' + tDecision.value;
+        }
+        tNombre.value = texto.slice(0, 100);
+      }
+
+      // Mostrar el grupo que corresponde al tipo de origen
+      function actualizarGrupos() {
+        const tipo = tipoOrigen();
+        grupoCondicion.classList.toggle('d-none', tipo !== 'condicion');
+        grupoDecision.classList.toggle('d-none', tipo !== 'aprobacion');
+        sugerirNombre();
+      }
+
+      tOrigen.addEventListener('change', actualizarGrupos);
+      tDestino.addEventListener('change', sugerirNombre);
+      tDecision.addEventListener('change', sugerirNombre);
+
+      // La ruta por defecto no lleva regla: desactivar esos campos
+      tDefault.addEventListener('change', function () {
+        [tCampo, tOperador, tValor].forEach(function (campo) {
+          campo.disabled = tDefault.checked;
+        });
+      });
+
+      formTransicion.addEventListener('submit', async function (event) {
+        event.preventDefault();
+
+        const datos = {
+          nombre: tNombre.value,
+          version: versionId,
+          origen: tOrigen.value,
+          destino: tDestino.value
+        };
+
+        const tipo = tipoOrigen();
+
+        if (tipo === 'condicion') {
+          datos.prioridad = tPrioridad.value;
+          datos.esDefault = tDefault.checked;
+          if (!tDefault.checked) {
+            datos.campo = tCampo.value.trim();
+            datos.operador = tOperador.value;
+            datos.valor = tValor.value;
+          }
+        }
+
+        // Desde una Aprobación la regla es fija: decision == (aprobado|rechazado)
+        if (tipo === 'aprobacion') {
+          datos.campo = 'decision';
+          datos.operador = '==';
+          datos.valor = tDecision.value;
+        }
+
+        if (await enviar('/admin/transiciones', datos)) {
+          window.location.reload();
+        }
+      });
+    }
+
+    // ===== ELIMINAR (nodos y transiciones) =====
+    document.querySelectorAll('.btn-eliminar').forEach(function (boton) {
+      boton.addEventListener('click', async function () {
+        if (!confirm('¿Eliminar este elemento?')) return;
+        if (await enviar(boton.dataset.url)) {
+          window.location.reload();
+        }
+      });
+    });
+
+    // ===== PUBLICAR =====
+    const btnPublicar = document.getElementById('btnPublicar');
+
+    if (btnPublicar) {
+      btnPublicar.addEventListener('click', async function () {
+        const resultado = await enviar('/admin/versiones/' + versionId + '/publicar');
+        if (resultado) {
+          alert(resultado.mensaje);
+          window.location.reload();
+        }
+      });
+    }
+  </script>
+
+</body>
+</html>
