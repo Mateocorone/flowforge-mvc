@@ -34,5 +34,42 @@ module.exports = {
             sails.log.error('Error al crear solicitud:', error);
                 return res.status(500).json({ error: 'No se pudo crear la solicitud'});
         }
+    },
+
+    nueva: async function (req, res) {
+        try {
+
+            const versiones = await VersionProceso.find({ estado: 'publicada'})
+                .populate('proceso')
+                .sort('createdAt DESC');
+            
+                const ids = versiones.map(v => v.id);
+                const transiciones =await Transicion.find({ version: ids });
+
+                versiones.forEach( v => {
+                    const campos = new Set();
+
+                    transiciones
+                        .filter(t => String(t.version) === String(v.id))
+                        .forEach(t => {
+                            const c = t.condicionJson;
+
+                            if (c && c.campo && c.campo !== 'decision'){
+                                campos.add(c.campo);
+                            }
+                        });
+                    v.campos = Array.from(campos);
+                });
+
+                return res.view('solicitudes/nueva', {
+                    layout: false,
+                    versiones,
+                    _csrf: req.csrfToken()
+                });
+
+        } catch (error) {
+            sails.log.error('Error al cargar nueva solicitud:', error);
+            return res.serverError();
+        }
     }
 };

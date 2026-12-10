@@ -35,7 +35,8 @@ module.exports.routes = {
   'POST /admin/transiciones': 'TransicionController.crear',
 
   'POST /solicitudes': 'InstanciaController.crear',
-  
+  'GET /solicitudes/nueva': 'InstanciaController.nueva',
+
   'GET /login': 'AuthController.login',
   'POST /login': 'AuthController.ingresar',
   'POST /logout': 'AuthController.salir',

@@ -33,7 +33,7 @@ module.exports.policies = {
   'transicion/index': 'esAdministrador',
   'transicion/crear': 'esAdministrador',
 
-    // Solicitudes (cualquier usuario con sesión)
-  'instancia/crear': 'estaAutenticado'
-
+  // Solicitudes (cualquier usuario con sesión)
+  'instancia/crear': 'estaAutenticado',
+  'instancia/nueva': 'estaAutenticado',
 };
