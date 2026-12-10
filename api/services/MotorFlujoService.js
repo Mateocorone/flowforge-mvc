@@ -6,7 +6,7 @@ module.exports = {
         if (!version) {
             throw crearError(404, 'La version no existe');
         }
-        if (versionestado !== 'publicada') {
+        if (version.estado !== 'publicada') {
             throw crearError(409, 'Solo se puede inicar versiones publicadas');
         }
 
@@ -15,7 +15,7 @@ module.exports = {
             throw crearError(422, 'La version no tiene nodo de inicio');
         }
 
-        const instancia = await InstnciaProceso.create({
+        const instancia = await InstanciaProceso.create({
             version: versionId,
             solicitante: solicitanteId,
             datosJson: datos || {},
