@@ -146,6 +146,63 @@ module.exports = {
         return tarea;
     },
 
+        // Un aprobador decide una tarea; la instancia continúa su camino
+    resolverTarea: async function (tareaId, usuario, decision, comentario) {
+        const motor = module.exports;
+
+        // 1. Solo dos decisiones posibles
+        if (decision !== 'aprobado' && decision !== 'rechazado') {
+            throw crearError(400, 'La decisión debe ser aprobado o rechazado');
+        }
+
+        const tarea = await TareaAprobacion.findOne({ id: tareaId });
+        if (!tarea) {
+            throw crearError(404, 'La tarea no existe');
+        }
+
+        // 2. Solo un usuario con el rol asignado puede decidir
+        if (String(tarea.rolAsignado) !== String(usuario.rol)) {
+            throw crearError(403, 'Esta tarea no corresponde a tu rol');
+        }
+
+        // 3. Cerrar la tarea UNA sola vez (el filtro 'pendiente' evita la doble decisión)
+        const cerrada = await TareaAprobacion.updateOne({ id: tarea.id, estado: 'pendiente' })
+            .set({
+                estado: 'resuelta',
+                decision: decision,
+                comentario: comentario ? String(comentario).slice(0, 500) : null,
+                resueltoPor: usuario.id,
+                resueltoEn: new Date()
+            });
+
+        if (!cerrada) {
+            throw crearError(409, 'La tarea ya fue resuelta');
+        }
+
+        await HistorialEvento.create({
+            tipoEvento: 'tarea_resuelta',
+            instancia: tarea.instancia,
+            nodo: tarea.nodo,
+            actor: usuario.id,
+            detalleJson: { decision: decision, comentario: cerrada.comentario }
+        });
+
+        // 4. Salir de la Aprobación por la transición que coincide con la decisión
+        const instancia = await InstanciaProceso.findOne({ id: tarea.instancia });
+        const salidas = await Transicion.find({ origen: tarea.nodo });
+        const siguiente = elegirTransicion(salidas, { decision: decision });
+
+        if (!siguiente) {
+            await motor.marcarError(instancia, { id: tarea.nodo },
+                'No hay salida para la decisión "' + decision + '"');
+        } else {
+            await motor.moverA(instancia, siguiente);
+        }
+
+        // 5. Seguir avanzando hasta otra Aprobación, un Fin o un error
+        return motor.avanzar(instancia.id);
+    },
+
     // Cierra la instancia al llegar a un nodo Fin
     finalizar: async function (instancia, nodoFin) {
         await InstanciaProceso.updateOne({ id: instancia.id, estado: 'en_curso' })
