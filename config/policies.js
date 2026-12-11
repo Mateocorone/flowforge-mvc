@@ -39,5 +39,6 @@ module.exports.policies = {
   'instancia/crear': 'estaAutenticado',
   'instancia/nueva': 'estaAutenticado',
 
-    'tarea/bandeja': 'estaAutenticado',
+  'tarea/bandeja': 'estaAutenticado',
+  'tarea/decidir': 'estaAutenticado',
 };

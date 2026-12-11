@@ -32,6 +32,36 @@ module.exports = {
       sails.log.error('Error al cargar la bandeja:', error);
       return res.serverError();
     }
+  },
+
+    // El aprobador decide una tarea de su rol
+  decidir: async function (req, res) {
+    try {
+      const instancia = await MotorFlujoService.resolverTarea(
+        req.param('id'),
+        req.usuario,
+        req.body.decision,
+        req.body.comentario
+      );
+
+      const nodo = await Nodo.findOne({ id: instancia.nodoActual });
+
+      return res.json({
+        mensaje: 'Decisión registrada',
+        instanciaId: instancia.id,
+        estado: instancia.estado,
+        nodoActual: nodo ? nodo.nombre : null,
+        resultado: instancia.resultado
+      });
+
+    } catch (error) {
+      // Errores controlados del motor: 400, 403, 404, 409
+      if (error.status) {
+        return res.status(error.status).json({ error: error.message });
+      }
+      sails.log.error('Error al decidir tarea:', error);
+      return res.status(500).json({ error: 'No se pudo registrar la decisión' });
+    }
   }
 
 };

@@ -64,7 +64,51 @@
     <% } %>
   </main>
 
-  <!-- El script de Aprobar/Rechazar va en el pedazo A4 -->
+  <script>
+    const token = document.querySelector('input[name="_csrf"]').value;
 
+    document.querySelectorAll('.btn-decidir').forEach(function (boton) {
+      boton.addEventListener('click', async function () {
+        const id = boton.dataset.id;
+        const decision = boton.dataset.decision;
+        const comentario = document.querySelector('.comentario[data-id="' + id + '"]').value;
+
+        if (!confirm('¿Confirmas que la solicitud queda ' + decision + '?')) return;
+
+        // Desactivar los dos botones de esa fila para evitar doble clic
+        document.querySelectorAll('.btn-decidir[data-id="' + id + '"]').forEach(function (b) {
+          b.disabled = true;
+        });
+
+        try {
+          const respuesta = await fetch('/tareas/' + id + '/decidir', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRF-Token': token
+            },
+            body: JSON.stringify({ decision: decision, comentario: comentario })
+          });
+
+          const resultado = await respuesta.json();
+
+          if (!respuesta.ok) {
+            alert(resultado.error || 'No se pudo registrar la decisión');
+          } else {
+            alert(
+              resultado.mensaje + '\n' +
+              'Estado: ' + resultado.estado + '\n' +
+              'Resultado: ' + (resultado.resultado || resultado.nodoActual)
+            );
+          }
+        } catch (error) {
+          console.error(error);
+          alert('No se pudo conectar con el servidor');
+        }
+
+        window.location.reload();
+      });
+    });
+  </script>
 </body>
 </html>
