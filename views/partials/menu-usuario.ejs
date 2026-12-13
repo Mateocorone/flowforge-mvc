@@ -1,0 +1,23 @@
+<header class="bg-primary text-white py-3">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <span class="h4 mb-0 fw-bold">FlowForge</span>
+      <form action="/logout" method="POST" class="m-0">
+        <input type="hidden" name="_csrf" value="<%= _csrf %>">
+        <button class="btn btn-outline-light btn-sm" type="submit">Cerrar sesi&oacute;n</button>
+      </form>
+    </div>
+    <nav class="d-flex flex-wrap gap-2">
+      <% [
+        { nombre: 'Nueva solicitud', ruta: '/solicitudes/nueva' },
+        { nombre: 'Mis solicitudes', ruta: '/solicitudes' },
+        { nombre: 'Mis tareas',      ruta: '/tareas' }
+      ].forEach(function(enlace) { %>
+        <a href="<%= enlace.ruta %>"
+           class="btn btn-sm <%= paginaActual === enlace.ruta ? 'btn-light fw-semibold' : 'btn-outline-light' %>">
+          <%= enlace.nombre %>
+        </a>
+      <% }); %>
+    </nav>
+  </div>
+</header>

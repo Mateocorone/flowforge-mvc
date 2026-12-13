@@ -11,7 +11,7 @@ module.exports = {
   // Mostrar pantalla de inicio de sesión
   login: async function (req, res) {
     if (req.session.usuarioId) {
-      return res.redirect('/admin/procesos');
+      return res.redirect(destinoSegunRol(req.session.rol));
     }
 
     return res.view('auth/login', {
@@ -74,7 +74,7 @@ module.exports = {
 
       return res.json({
         mensaje: 'Sesión iniciada correctamente',
-        redireccion: '/admin/procesos'
+        redireccion: destinoSegunRol(usuario.rol.nombre)
       });
 
     } catch (error) {
@@ -100,3 +100,12 @@ module.exports = {
 
 };
 
+function destinoSegunRol(rol) {
+  if (rol === 'Administrador') {
+    return '/admin/procesos';
+  }
+  if (['Supervisor', 'Gerente', 'Aprobador'].includes(rol)) {
+    return '/tareas';
+  }
+  return '/solicitudes';
+}
