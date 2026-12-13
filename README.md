@@ -1,254 +1,262 @@
-# flowforge-mvc
-
-a [Sails v1](https://sailsjs.com) application
-
-
-### Links
-
-+ [Sails framework documentation](https://sailsjs.com/get-started)
-+ [Version notes / upgrading](https://sailsjs.com/documentation/upgrading)
-+ [Deployment tips](https://sailsjs.com/documentation/concepts/deployment)
-+ [Community support options](https://sailsjs.com/support)
-+ [Professional / enterprise options](https://sailsjs.com/enterprise)
-
-
-### Version info
-
-This app was originally generated on Thu Nov 05 2026 10:50:09 GMT-0500 (Ecuador Time) using Sails v1.5.18.
-
 # FlowForge MVC
 
-**Sistema de administración de flujos de trabajo empresariales**
+**Motor configurable de flujos de aprobación empresariales**
 
-Proyecto académico desarrollado para la asignatura Ingeniería Web de la Universidad de Las Américas (UDLA).
+Proyecto académico de la asignatura **Ingeniería Web**, Universidad de Las Américas (UDLA).
 
 ## 1. Descripción
 
-FlowForge es una aplicación web orientada a la administración de procesos empresariales y a la configuración de sus flujos de trabajo.
+FlowForge permite **diseñar, publicar y ejecutar** procesos administrativos sin programar un procedimiento distinto para cada uno. El *core* del sistema es un **motor de ejecución** que interpreta como datos un grafo de **nodos** y **transiciones**. No usa reglas escritas en el código.
 
-Permite gestionar usuarios, roles, procesos, versiones, nodos y transiciones mediante una interfaz web.
+Caso de demostración: una **solicitud de compra**. Si el monto supera un umbral configurable (por ejemplo `monto > 1000`), la solicitud va a aprobación de **Gerencia**. En caso contrario va a **Supervisión**. La decisión lleva la solicitud a un estado final y todo queda registrado en el historial.
 
-El proyecto utiliza el patrón arquitectónico **Modelo-Vista-Controlador (MVC)**, implementado con Sails.js.
+Los umbrales, rutas y roles son **datos** que el administrador configura desde la interfaz. Para cambiar el comportamiento del flujo no hace falta tocar el código del motor.
 
-**Alcance actual:** administración y configuración de flujos de trabajo. El motor de ejecución de procesos se contempla como una funcionalidad posterior.
+## 2. Tecnologías
 
-## 2. Tecnologías utilizadas
-
-| Tecnología | Propósito |
+| Tecnología | Uso |
 |---|---|
-| Node.js | Entorno de ejecución |
-| Sails.js 1.5.18 | Framework Back-End MVC |
-| JavaScript | Lenguaje de programación |
-| EJS | Plantillas para las vistas |
-| Bootstrap | Interfaz web |
-| Waterline ORM | Persistencia y relaciones entre modelos |
-| bcrypt | Protección de contraseñas |
-| Git y GitHub | Control de versiones |
+| Node.js 24 | Entorno de ejecución |
+| Sails.js 1.5.18 | Framework back-end MVC |
+| Waterline ORM | Modelos, relaciones y persistencia |
+| EJS + Bootstrap 5 | Vistas |
+| bcrypt | Hash de contraseñas |
+| sails-disk | Base de datos local de desarrollo (archivos en `.tmp/`) |
+| PostgreSQL | Base de datos en producción |
+| Redis | Sesiones en producción |
+| Git / GitHub · Jira | Control de versiones y seguimiento del desarrollo |
 
 ## 3. Arquitectura MVC
 
-El proyecto está organizado en tres componentes principales:
-
-- **Modelos:** definen las entidades y sus relaciones mediante Waterline ORM.
-- **Vistas:** presentan formularios y tablas de administración utilizando EJS y Bootstrap.
-- **Controladores:** procesan solicitudes HTTP, realizan validaciones y coordinan las operaciones de los modelos.
-
-### Estructura del proyecto
+- **Modelos (`api/models`)** definen las entidades y sus relaciones.
+- **Controladores (`api/controllers`)** reciben la petición HTTP, validan los datos de entrada y llaman a los servicios.
+- **Servicios (`api/services`)** contienen la lógica del core: validar el grafo y ejecutar el flujo. No dependen de las vistas ni de HTTP.
+- **Policies (`api/policies`)** verifican la sesión y el rol en el servidor antes de cada acción.
+- **Vistas (`views`)** presentan formularios, el diseñador, la bandeja de tareas y el historial.
 
 ```text
 flowforge-mvc/
 ├── api/
 │   ├── controllers/
-│   │   ├── AuthController.js
-│   │   ├── UsuarioController.js
-│   │   ├── ProcesoController.js
-│   │   ├── VersionProcesoController.js
-│   │   ├── NodoController.js
-│   │   └── TransicionController.js
+│   │   ├── AuthController.js            login / logout y redirección por rol
+│   │   ├── UsuarioController.js         administración de usuarios
+│   │   ├── ProcesoController.js         procesos
+│   │   ├── VersionProcesoController.js  versiones, diseñador y publicación
+│   │   ├── NodoController.js            nodos del grafo
+│   │   ├── TransicionController.js      transiciones y condiciones
+│   │   ├── InstanciaController.js       crear solicitudes, listado y detalle
+│   │   └── TareaController.js           bandeja del aprobador y decisiones
 │   ├── models/
-│   │   ├── Rol.js
-│   │   ├── Usuario.js
-│   │   ├── Proceso.js
-│   │   ├── VersionProceso.js
-│   │   ├── Nodo.js
-│   │   └── Transicion.js
-│   └── policies/
-│       └── esAdministrador.js
+│   │   ├── Rol.js  Usuario.js
+│   │   ├── Proceso.js  VersionProceso.js  Nodo.js  Transicion.js
+│   │   └── InstanciaProceso.js  TareaAprobacion.js  HistorialEvento.js
+│   ├── policies/
+│   │   ├── estaAutenticado.js
+│   │   └── esAdministrador.js
+│   └── services/
+│       ├── ValidadorFlujoService.js     reglas del grafo antes de publicar
+│       └── MotorFlujoService.js         motor de ejecución (core)
 ├── config/
-│   ├── bootstrap.js
-│   ├── policies.js
-│   └── routes.js
-├── views/
-│   ├── admin/
-│   └── auth/
-├── package.json
-└── README.md
+│   ├── bootstrap.js                     roles base y administrador inicial
+│   ├── policies.js                      qué policy protege cada acción
+│   ├── routes.js                        rutas
+│   └── local.js                         configuración local (NO versionado)
+└── views/
+    ├── admin/                           procesos, versiones, diseñador, usuarios
+    ├── auth/                            login
+    ├── partials/                        menú de solicitantes y aprobadores
+    ├── solicitudes/                     nueva, lista (Mis solicitudes), detalle
+    └── tareas/                          bandeja del aprobador
 ```
 
-## 4. Entidades del sistema
+## 4. Modelo de datos
 
-| Entidad | Descripción |
+| Entidad | Qué representa |
 |---|---|
-| Rol | Define los permisos asociados a cada tipo de usuario |
-| Usuario | Almacena los datos de acceso y el rol asignado |
-| Proceso | Representa un proceso empresarial configurable |
-| VersionProceso | Administra las versiones de un proceso |
-| Nodo | Representa una etapa de un flujo de trabajo |
-| Transicion | Establece las conexiones entre nodos |
+| **Rol** | Tipo de usuario: Administrador, Solicitante, Aprobador, Supervisor, Gerente |
+| **Usuario** | Credenciales (contraseña con bcrypt) y rol asignado |
+| **Proceso** | Procedimiento de negocio, por ejemplo "Solicitud de compra" |
+| **VersionProceso** | Configuración versionada de un proceso: `borrador` o `publicada` |
+| **Nodo** | Paso del flujo: `inicio`, `condicion`, `aprobacion` o `fin`. Las aprobaciones guardan el rol responsable |
+| **Transicion** | Conexión origen → destino con condición (`campo`, `operador`, `valor`), prioridad y ruta por defecto |
+| **InstanciaProceso** | Una ejecución concreta: versión usada, solicitante, datos enviados, nodo actual, estado y resultado |
+| **TareaAprobacion** | Decisión humana pendiente o resuelta, asignada a un rol |
+| **HistorialEvento** | Bitácora: tipo de evento, nodo, actor, detalle y fecha |
 
-### Relaciones
+Relaciones principales:
 
-- Un rol puede asociarse con múltiples usuarios.
-- Un usuario puede ser creador de procesos.
-- Un proceso puede contener múltiples versiones.
-- Una versión contiene nodos y transiciones.
-- Cada transición conecta un nodo de origen con uno de destino.
+- Proceso 1—N VersionProceso.
+- VersionProceso 1—N Nodo y Transicion.
+- VersionProceso 1—N InstanciaProceso.
+- InstanciaProceso 1—N TareaAprobacion y HistorialEvento.
+- Rol 1—N Usuario.
 
-Las relaciones se seleccionan desde listas desplegables en los formularios administrativos, evitando el ingreso manual de identificadores.
+## 5. Cómo funciona el motor (core)
 
-## 5. Funcionalidades implementadas
+1. **Diseño.** El administrador crea un proceso y una versión en borrador. Luego agrega nodos y transiciones en el diseñador.
+2. **Validación y publicación.** `ValidadorFlujoService` revisa el grafo antes de publicar. Debe haber exactamente un Inicio y al menos un Fin, las transiciones deben apuntar a nodos existentes de la misma versión y no puede haber ciclos. Una versión publicada ya no se modifica.
+3. **Inicio.** El solicitante elige un proceso publicado y llena los campos que usan sus condiciones. `MotorFlujoService.iniciarInstancia` crea la instancia en el nodo Inicio.
+4. **Avance.** `MotorFlujoService.avanzar` recorre el grafo:
+   - En un nodo **Condición** evalúa las transiciones por prioridad y toma la primera cuya regla se cumple. Si ninguna se cumple, usa la ruta por defecto.
+   - En un nodo **Aprobación** crea una `TareaAprobacion` para el rol configurado y se detiene.
+   - En un nodo **Fin** cierra la instancia y guarda el resultado.
+   - Si no existe una ruta aplicable, marca la instancia en **error controlado**, sin avanzar de forma inconsistente.
+5. **Decisión.** Un usuario con el rol asignado aprueba o rechaza desde su bandeja. `resolverTarea` cierra la tarea **una sola vez** (una segunda decisión responde 409) y sale por la transición que coincide con la decisión. Después continúa avanzando.
+6. **Trazabilidad.** Cada paso genera un `HistorialEvento`, que se ve como línea de tiempo en el detalle de la solicitud.
 
-### Administración
+Las condiciones se evalúan con operadores fijos (`>`, `>=`, `<`, `<=`, `==`, `!=`). Nunca se ejecuta código enviado por el usuario.
 
-- Registro y listado de usuarios.
-- Asignación de roles.
-- Registro y listado de procesos.
-- Administración de versiones de procesos.
-- Configuración de nodos de inicio, condición, aprobación y fin.
-- Creación de transiciones entre nodos.
-- Selección dinámica de nodos según la versión del proceso.
+## 6. Roles y pantallas
 
-### Seguridad
+| Rol | Al iniciar sesión va a | Puede |
+|---|---|---|
+| Administrador | `/admin/procesos` | Gestionar usuarios, procesos, versiones, nodos y transiciones, publicar y ver todas las solicitudes |
+| Supervisor / Gerente / Aprobador | `/tareas` | Aprobar o rechazar las tareas de su rol y crear solicitudes |
+| Solicitante | `/solicitudes` | Crear solicitudes y ver el estado e historial de las suyas |
 
-- Inicio de sesión mediante credenciales.
-- Contraseñas protegidas con bcrypt.
-- Control de acceso mediante sesiones.
-- Protección de rutas administrativas con policies de Sails.js.
-- Restricción de acceso para usuarios sin rol Administrador.
-- Cierre de sesión.
+### Rutas principales
 
-## 6. Validaciones Back-End
+| Método | Ruta | Descripción | Acceso |
+|---|---|---|---|
+| GET / POST | `/login` | Inicio de sesión | Público |
+| POST | `/logout` | Cerrar sesión | Con sesión |
+| GET / POST | `/admin/usuarios` | Usuarios | Administrador |
+| GET / POST | `/admin/procesos` | Procesos | Administrador |
+| GET / POST | `/admin/versiones` | Versiones | Administrador |
+| GET | `/admin/versiones/:id/disenar` | Diseñador de nodos y transiciones | Administrador |
+| POST | `/admin/versiones/:id/publicar` | Validar y publicar | Administrador |
+| GET | `/solicitudes/nueva` | Formulario de nueva solicitud | Con sesión |
+| POST | `/solicitudes` | Crear instancia y ejecutar el motor | Con sesión |
+| GET | `/solicitudes` | Mis solicitudes (el administrador ve todas) | Con sesión |
+| GET | `/solicitudes/:id` | Estado e historial | Dueño o Administrador |
+| GET | `/tareas` | Bandeja de tareas del rol | Con sesión |
+| POST | `/tareas/:id/decidir` | Aprobar / rechazar | Usuario del rol asignado |
 
-El sistema implementa validaciones del lado del servidor para proteger la integridad de la configuración de los procesos.
+## 7. Seguridad y validaciones
 
-Entre las reglas implementadas se encuentran:
+- Contraseñas almacenadas solo como hash bcrypt. La sesión se regenera al iniciar sesión.
+- Token CSRF en todos los formularios y peticiones `fetch`.
+- Autorización en el servidor mediante policies y comprobaciones en los servicios. Ocultar botones no se considera seguridad.
+- Errores del cliente con 4xx (400, 403, 404, 409) y errores internos con 500 sin exponer detalles.
 
-1. Comprobar que los identificadores de entidades relacionadas existan.
-2. Evitar números de versión duplicados dentro de un mismo proceso.
-3. Permitir modificar la estructura de versiones únicamente mientras están en estado borrador.
-4. Evitar más de un nodo de inicio por versión.
-5. Impedir transiciones que conecten nodos de diferentes versiones.
-6. Impedir transiciones con el mismo nodo como origen y destino.
-7. Impedir transiciones que salgan de nodos de fin o ingresen a nodos de inicio.
-8. Evitar transiciones duplicadas.
+Reglas de integridad que se comprueban en el back-end:
 
-Estas reglas se verifican en los controladores y no dependen exclusivamente de la validación visual de los formularios.
+1. Los identificadores de entidades relacionadas deben existir.
+2. No puede haber números de versión duplicados dentro de un proceso.
+3. Solo se modifica la estructura de versiones en estado **borrador**.
+4. No puede haber más de un nodo Inicio por versión.
+5. No puede haber transiciones entre nodos de distintas versiones, transiciones de un nodo a sí mismo ni transiciones duplicadas.
+6. No puede haber transiciones que salgan de un Fin o que entren a un Inicio.
+7. Antes de publicar, `ValidadorFlujoService` exige:
+   - Exactamente un Inicio con una única salida, y al menos un Fin.
+   - Transiciones hacia nodos existentes.
+   - Cada Condición con al menos dos salidas, todas con condición salvo la ruta por defecto.
+   - Cada Aprobación con rol asignado y salidas `decision == aprobado` y `decision == rechazado`.
+   - Grafo sin ciclos y con todos los nodos alcanzables desde el Inicio.
+8. Una tarea resuelta no se puede volver a resolver, y solo la resuelve el rol asignado.
+9. Un solicitante no puede ver solicitudes de otros usuarios.
 
-## 7. Instalación local
+## 8. Instalación y ejecución local
 
 ### Requisitos
 
-- Node.js y npm compatibles con Sails.js 1.5.18.
+- Node.js **24** (ver `engines` en `package.json`) y npm.
 - Git.
+- No se necesita instalar una base de datos para desarrollo: se usa `sails-disk`.
 
-### Descargar el proyecto
+### Pasos
 
 ```bash
-git clone URL_DEL_REPOSITORIO
+git clone https://github.com/Mateocorone/flowforge-mvc.git
 cd flowforge-mvc
-```
-
-Reemplazar `URL_DEL_REPOSITORIO` por la dirección real del repositorio de GitHub.
-
-### Instalar dependencias
-
-```bash
 npm install
 ```
 
-### Iniciar el servidor
+Crear el archivo **`config/local.js`**. No está en el repositorio porque contiene credenciales:
+
+```js
+module.exports = {
+  custom: {
+    adminEmail: 'admin@flowforge.com',   // administrador inicial
+    adminPassword: 'CambiaEstaClave123*'
+  },
+  models: {
+    migrate: 'alter'                     // solo desarrollo
+  }
+};
+```
+
+Iniciar el servidor:
 
 ```bash
 npx sails lift
 ```
 
-Para un entorno de desarrollo nuevo, configurar la migración de modelos según corresponda. No utilizar `drop` ni `alter` sobre bases de datos que contengan información importante sin contar con un respaldo.
+Abrir **http://localhost:1337/login**.
 
-### Acceder a la aplicación
+Al arrancar, `config/bootstrap.js` crea los roles base (Administrador, Solicitante, Aprobador, Supervisor, Gerente) y el administrador inicial si todavía no existen. Se puede reiniciar sin duplicar datos.
 
-Abrir en el navegador:
+Los datos locales se guardan en `.tmp/localDiskDb/`. Para empezar desde cero, detener el servidor y borrar esa carpeta.
 
-```text
-http://localhost:1337/login
-```
+> En Windows, usar `npx sails lift`. El script `npm start` está pensado para el servidor de producción (Linux).
 
-Se necesita una cuenta Administrador previamente creada y configurada para acceder al módulo administrativo.
+## 9. Guion de demostración (flujo de compras)
 
-## 8. Pruebas realizadas
+1. Entrar como **Administrador**. En Usuarios, crear un solicitante, un supervisor y un gerente.
+2. En Procesos, crear "Solicitud de compra" y su versión 1 en borrador.
+3. En el diseñador de la versión, crear los nodos:
+   - Inicio.
+   - Condición "¿Monto alto?".
+   - Aprobación "Aprobación supervisión" (rol Supervisor).
+   - Aprobación "Aprobación gerencia" (rol Gerente).
+   - Fin "Aprobada".
+   - Fin "Rechazada".
+4. Crear las transiciones:
+   - Inicio → Condición.
+   - Condición → Gerencia con `monto > 1000`.
+   - Condición → Supervisión como ruta por defecto.
+   - Desde cada Aprobación: `decision == aprobado` → Fin "Aprobada" y `decision == rechazado` → Fin "Rechazada".
+5. Intentar publicar una versión incompleta y verificar que el servidor la rechaza con el motivo. Después publicar la versión válida.
+6. Entrar como **solicitante** y crear una solicitud con `monto = 1500`. Queda en "Aprobación gerencia".
+7. Entrar como **gerente**. En Mis tareas, aprobar con un comentario.
+8. Volver como solicitante, abrir **Mis solicitudes → Ver historial** y revisar la línea de tiempo con actor, fecha, decisión y comentario.
+9. Repetir con `monto = 500` (va a Supervisión) y con un rechazo.
+10. Intentar decidir de nuevo una tarea resuelta: el servidor responde **409**.
 
-Durante el desarrollo local se verificaron:
+## 10. Casos de prueba
 
-- Inicio de sesión de Administrador.
-- Bloqueo de usuarios sin sesión.
-- Restricción de acceso a usuarios con rol Solicitante mediante HTTP 403.
-- Cierre de sesión y bloqueo de acceso posterior.
-- Validaciones de integridad entre versiones, nodos y transiciones.
-- Rechazo de configuraciones duplicadas o inconsistentes.
+| Caso | Acción | Resultado esperado |
+|---|---|---|
+| CP-01 | Usuario anónimo entra a `/admin/*` | Redirección a login |
+| CP-02 | Usuario sin rol Administrador accede a una acción de administración | 403 |
+| CP-03 | Registro con email inválido | Error de validación, no se guarda |
+| CP-04 | Publicar un flujo sin Inicio o sin Fin | Publicación rechazada con motivo |
+| CP-05 | Transición hacia un nodo inexistente | Publicación rechazada |
+| CP-06 | Compra de USD 1500 con umbral de 1000 | Tarea para Gerente |
+| CP-07 | Compra de USD 500 con umbral de 1000 | Tarea para Supervisor |
+| CP-08 | Aprobador válido aprueba | La instancia avanza y queda en el historial |
+| CP-09 | Repetir la decisión sobre una tarea resuelta | 409, sin duplicar la transición |
+| CP-10 | Publicar una nueva versión con instancias en curso | Cada instancia conserva su versión original |
+| CP-11 | Rechazar una solicitud | Fin "Rechazada" y evento registrado |
+| CP-12 | Condición sin ruta aplicable ni ruta por defecto | Instancia en estado de error controlado |
 
-## 9. Estado del proyecto
+## 11. Despliegue en producción
 
-**Estado:** Implementado, desplegado y probado en producción.
+En producción (`NODE_ENV=production`) se usan las siguientes variables de entorno, configuradas en el servicio de hosting (Render) y nunca en el repositorio:
 
-FlowForge MVC está publicado mediante Render y utiliza PostgreSQL para la persistencia de los datos.
-
-### Infraestructura
-
-- **Hosting:** Render Web Service.
-- **Framework:** Sails.js.
-- **Base de datos:** PostgreSQL.
-- **Sesiones:** Redis mediante Render Key Value.
-- **Arquitectura:** Modelo-Vista-Controlador (MVC).
-
-### Pruebas realizadas en producción
-
-| Prueba | Resultado |
+| Variable | Uso |
 |---|---|
-| Autenticación de Administrador | Correcto |
-| Control de acceso por roles | Correcto |
-| Administración de usuarios | Correcto |
-| Administración de procesos | Correcto |
-| Gestión de versiones | Correcto |
-| Creación de nodos | Correcto |
-| Creación de transiciones | Correcto |
-| Validaciones Back-End | Correcto |
-| Cierre de sesión | Correcto |
+| `DATABASE_URL` | Conexión PostgreSQL (`sails-postgresql`) |
+| `REDIS_URL` | Almacén de sesiones |
+| `SESSION_SECRET` | Firma de la cookie de sesión |
 
-### Acceso al sistema
+- **URL pública:** PENDIENTE_AGREGAR_URL_RENDER
+- **Video de demostración:** PENDIENTE_AGREGAR_ENLACE_VIDEO
 
-**URL pública:** PENDIENTE_AGREGAR_URL_RENDER
+## 12. Contexto académico
 
-El acceso al módulo administrativo requiere una cuenta autorizada con rol Administrador.
-
-Por seguridad, las credenciales de acceso y las variables de entorno no se publican en este repositorio.
-
-### Demostración
-
-**Video:** PENDIENTE_AGREGAR_ENLACE_VIDEO
-
-## 10. Contexto académico
-
-**Universidad:** Universidad de Las Américas (UDLA)  
-**Asignatura:** Ingeniería Web  
-**Actividad:** Tarea 8, Administración MVC  
-**Proyecto:** FlowForge MVC
-
-Este repositorio documenta la implementación académica del módulo administrativo de FlowForge.
-
-<!-- Internally, Sails used [`sails-generate@2.0.13`](https://github.com/balderdashy/sails-generate/tree/v2.0.13/lib/core-generators/new). -->
-
-
-
-<!--
-Note:  Generators are usually run using the globally-installed `sails` CLI (command-line interface).  This CLI version is _environment-specific_ rather than app-specific, thus over time, as a project's dependencies are upgraded or the project is worked on by different developers on different computers using different versions of Node.js, the Sails dependency in its package.json file may differ from the globally-installed Sails CLI release it was originally generated with.  (Be sure to always check out the relevant [upgrading guides](https://sailsjs.com/upgrading) before upgrading the version of Sails used by your app.  If you're stuck, [get help here](https://sailsjs.com/support).)
--->
-
+**Universidad:** Universidad de Las Américas (UDLA)
+**Asignatura:** Ingeniería Web
+**Proyecto:** FlowForge MVC, core de automatización de procesos
+**Autor:** Mateo Coronel
+**Seguimiento:** cada commit referencia su historia de Jira (`KAN-xx`).
