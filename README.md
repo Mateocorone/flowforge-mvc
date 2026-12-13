@@ -250,7 +250,7 @@ En producción (`NODE_ENV=production`) se usan las siguientes variables de entor
 | `REDIS_URL` | Almacén de sesiones |
 | `SESSION_SECRET` | Firma de la cookie de sesión |
 
-- **URL pública:** PENDIENTE_AGREGAR_URL_RENDER
+- **URL pública:** https://flowforge-mvc.onrender.com
 - **Video de demostración:** PENDIENTE_AGREGAR_ENLACE_VIDEO
 
 ## 12. Contexto académico
