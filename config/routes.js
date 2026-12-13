@@ -36,11 +36,13 @@ module.exports.routes = {
   'POST /admin/transiciones': 'TransicionController.crear',
   'POST /admin/nodos/:id/eliminar': 'NodoController.eliminar',
   'POST /admin/transiciones/:id/eliminar': 'TransicionController.eliminar',
+  
   'POST /solicitudes': 'InstanciaController.crear',
   'GET /solicitudes/nueva': 'InstanciaController.nueva',
+  'GET /solicitudes': 'InstanciaController.lista',
 
   'GET /tareas': 'TareaController.bandeja',
-    'POST /tareas/:id/decidir': 'TareaController.decidir',
+  'POST /tareas/:id/decidir': 'TareaController.decidir',
 
   'GET /login': 'AuthController.login',
   'POST /login': 'AuthController.ingresar',

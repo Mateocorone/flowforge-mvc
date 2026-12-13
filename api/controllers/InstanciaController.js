@@ -78,5 +78,41 @@ module.exports = {
             sails.log.error('Error al cargar nueva solicitud:', error);
             return res.serverError();
         }
+    },
+
+    lista: async function (req, res) {
+        try{
+            const rol = await Rol.findOne({ id: req.usuario.rol });
+            const esAdmin = !!rol && rol.nombre === 'Administrador';
+
+            const filtro = esAdmin ? {} : { solicitante: req.usuario.id };
+
+            const instancias = await InstanciaProceso.find(filtro)
+                .populate('version')
+                .populate('nodoActual')
+                .sort('createdAt DESC');
+
+            const procesoIds = instancias.map( i => i.version.proceso);
+            const procesos = await Proceso.find ({ id:procesoIds });
+            const nombreProceso = {};
+            procesos.forEach(p => { nombreProceso[p.id] = p.nombre;});
+
+            const usuarioIds = instancias.map( i => i.solicitante);
+            const usuarios = await Usuario.find ({ id:usuarioIds });
+            const nombreUsuario = {};
+            usuarios.forEach(u => { nombreUsuario[u.id] = u.nombre;});
+
+            return res.view('solicitudes/lista', {
+                layout: false,
+                instancias,
+                nombreProceso,
+                nombreUsuario,
+                esAdmin,
+                _csrf: req.csrfToken()
+            });
+        } catch (error) {
+            sails.log.error('Error al cargar lista de solicitudes:', error);
+            return res.serverError();
+        }
     }
 };

@@ -38,6 +38,7 @@ module.exports.policies = {
   // Solicitudes (cualquier usuario con sesión)
   'instancia/crear': 'estaAutenticado',
   'instancia/nueva': 'estaAutenticado',
+  'instancia/lista': 'estaAutenticado',
 
   'tarea/bandeja': 'estaAutenticado',
   'tarea/decidir': 'estaAutenticado',
