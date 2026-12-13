@@ -114,5 +114,52 @@ module.exports = {
             sails.log.error('Error al cargar lista de solicitudes:', error);
             return res.serverError();
         }
+    },
+
+    detalle: async function (req, res) {
+        try {
+            const id = Number(req.param('id'));
+            if (!Number.isInteger(id)) {
+                return res.notFound();
+            }
+
+            const instancia = await InstanciaProceso.findOne({ id: id})
+                .populate('version')
+                .populate('nodoActual');
+
+            if (!instancia) {
+                return res.notFound();
+            }
+
+            const rol = await Rol.findOne({ id: req.usuario.rol});
+            const esAdmin = !!rol && rol.nombre === 'Administrador';
+            const esDueno = String(instancia.solicitante) === String(req.usuario.id);
+
+            if (!esAdmin && !esDueno) {
+                return res.forbidden();
+            }
+
+            const proceso = await Proceso.findOne({ id: instancia.version.proceso });
+            const solicitante = await Usuario.findOne({ id: instancia.solicitante });
+
+            const eventos = await HistorialEvento.find({ instancia: instancia.id })
+                .populate('nodo')
+                .populate('actor')
+                .sort([{ createdAt: 'ASC'}, { id: 'ASC' }]);
+
+            return res.view('solicitudes/detalle', {
+                layout: false,
+                instancia,
+                proceso,
+                solicitante,
+                eventos,
+                esAdmin,
+                _csrf: req.csrfToken()
+            });
+
+        } catch (error) {
+            sails.log.error('Error al cargar detalle de solicitud:', error);
+            return res.serverError();
+        }
     }
 };

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Solicitud #<%= instancia.id %> | FlowForge</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    .evento { border-left: 4px solid var(--bs-secondary); }
+    .evento.primary { border-left-color: var(--bs-primary); }
+    .evento.warning { border-left-color: var(--bs-warning); }
+    .evento.success { border-left-color: var(--bs-success); }
+    .evento.danger  { border-left-color: var(--bs-danger); }
+    .evento.dark    { border-left-color: var(--bs-dark); }
+  </style>
+</head>
+<body class="bg-light">
+
+  <header class="bg-primary text-white py-3">
+    <div class="container d-flex justify-content-between align-items-center">
+      <span class="h4 mb-0 fw-bold">FlowForge</span>
+      <form action="/logout" method="POST" class="m-0">
+        <input type="hidden" name="_csrf" value="<%= _csrf %>">
+        <button class="btn btn-outline-light btn-sm" type="submit">Cerrar sesi&oacute;n</button>
+      </form>
+    </div>
+  </header>
+
+  <main class="container py-4">
+    <a href="/solicitudes" class="btn btn-link px-0 mb-2">&larr; Volver a solicitudes</a>
+
+    <%
+      var etiquetas = {
+        en_curso:   { texto: 'En curso',   color: 'warning' },
+        finalizada: { texto: 'Finalizada', color: 'success' },
+        error:      { texto: 'Error',      color: 'danger'  }
+      };
+      var e = etiquetas[instancia.estado] || { texto: instancia.estado, color: 'secondary' };
+    %>
+
+    <!-- 1. Estado actual -->
+    <div class="card p-3 mb-4">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="h4 mb-0">Solicitud #<%= instancia.id %></h2>
+        <span class="badge bg-<%= e.color %> fs-6"><%= e.texto %></span>
+      </div>
+      <div class="row">
+        <div class="col-md-6">
+          <div><strong>Proceso:</strong> <%= proceso ? proceso.nombre : '—' %> (v<%= instancia.version.numero %>)</div>
+          <div><strong>Solicitante:</strong> <%= solicitante ? solicitante.nombre : '—' %></div>
+          <div>
+            <strong><%= instancia.estado === 'en_curso' ? 'Paso actual:' : 'Resultado:' %></strong>
+            <%= instancia.estado === 'en_curso'
+                  ? (instancia.nodoActual ? instancia.nodoActual.nombre : '—')
+                  : (instancia.resultado || '—') %>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <strong>Datos enviados:</strong>
+          <% Object.keys(instancia.datosJson || {}).forEach(function(k) { %>
+            <div><%= k %>: <%= instancia.datosJson[k] %></div>
+          <% }); %>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Línea de tiempo -->
+    <h3 class="h5">Historial</h3>
+    <% eventos.forEach(function(ev) {
+         var d = ev.detalleJson || {};
+         var nodo = ev.nodo ? ev.nodo.nombre : '';
+         var info;
+
+         switch (ev.tipoEvento) {
+           case 'instancia_iniciada':
+             info = { color: 'primary', texto: 'Solicitud enviada' }; break;
+           case 'transicion':
+             info = { color: 'secondary', texto: 'Avanzó a "' + nodo + '"' +
+                      (d.transicion ? ' por la ruta "' + d.transicion + '"' : '') }; break;
+           case 'tarea_creada':
+             info = { color: 'warning', texto: 'Esperando aprobación de ' + (d.rol || 'un rol') + ' en "' + nodo + '"' }; break;
+           case 'tarea_resuelta':
+             info = { color: d.decision === 'aprobado' ? 'success' : 'danger',
+                      texto: (d.decision === 'aprobado' ? 'Aprobado' : 'Rechazado') + ' en "' + nodo + '"' }; break;
+           case 'instancia_finalizada':
+             info = { color: 'dark', texto: 'Proceso finalizado: ' + (d.resultado || nodo) }; break;
+           case 'error':
+             info = { color: 'danger', texto: 'Error: ' + (d.mensaje || 'desconocido') }; break;
+           default:
+             info = { color: 'secondary', texto: ev.tipoEvento };
+         }
+    %>
+      <div class="card evento <%= info.color %> p-3 mb-2">
+        <div class="d-flex justify-content-between">
+          <span class="fw-semibold"><%= info.texto %></span>
+          <small class="text-muted"><%= new Date(ev.createdAt).toLocaleString('es-EC') %></small>
+        </div>
+        <small class="text-muted">
+          Actor: <%= ev.actor ? ev.actor.nombre : 'Sistema (motor)' %>
+        </small>
+        <% if (d.comentario) { %>
+          <div class="mt-1 fst-italic">"<%= d.comentario %>"</div>
+        <% } %>
+      </div>
+    <% }); %>
+  </main>
+</body>
+</html>

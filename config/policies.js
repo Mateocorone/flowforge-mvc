@@ -31,6 +31,7 @@ module.exports.policies = {
   'nodo/crear': 'esAdministrador',
   'nodo/eliminar': 'esAdministrador',
   'transicion/eliminar': 'esAdministrador',
+  
   // Administración de transiciones
   'transicion/index': 'esAdministrador',
   'transicion/crear': 'esAdministrador',
@@ -39,7 +40,9 @@ module.exports.policies = {
   'instancia/crear': 'estaAutenticado',
   'instancia/nueva': 'estaAutenticado',
   'instancia/lista': 'estaAutenticado',
+  'instancia/detalle': 'estaAutenticado',
 
+  // Tareas (cualquier usuario con sesión)
   'tarea/bandeja': 'estaAutenticado',
   'tarea/decidir': 'estaAutenticado',
 };
