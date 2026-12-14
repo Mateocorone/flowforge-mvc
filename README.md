@@ -91,6 +91,10 @@ Relaciones principales:
 - InstanciaProceso 1—N TareaAprobacion y HistorialEvento.
 - Rol 1—N Usuario.
 
+### Diagramas
+
+Versiones en imagen (PlantUML): [Diagrama entidad-relación](docs/diagramas/FlowForge_ER.png) · [Diagrama de clases MVC](docs/diagramas/FlowForge_Clases.png).
+
 ### Diagrama entidad-relación
 
 Generado a partir de `api/models/` y verificado contra las tablas de PostgreSQL en producción. Todas las tablas tienen además `id` (PK autoincremental), `createdAt` y `updatedAt`, que Sails agrega por defecto.
