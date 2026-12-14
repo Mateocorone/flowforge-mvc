@@ -128,13 +128,16 @@
                     : 'No publicada' %>
                 </td>
                 <td>
+                  <a href="/admin/versiones/<%= version.id %>/disenar"
+                     class="btn btn-sm btn-outline-primary">
+                    <%= version.estado === 'borrador' ? 'Diseñar' : 'Ver diseño' %>
+                  </a>
+
                   <% if (version.estado === 'borrador') { %>
                     <button class="btn btn-sm btn-success btn-publicar"
                             data-id="<%= version.id %>">
                       Publicar
                     </button>
-                  <% } else { %>
-                    <span class="text-muted">—</span>
                   <% } %>
                 </td>
               </tr>
