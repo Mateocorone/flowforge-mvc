@@ -6,7 +6,7 @@
  */
 
 module.exports = {
-  
+
   // Mostrar administración de procesos
   index: async function (req, res) {
     try {

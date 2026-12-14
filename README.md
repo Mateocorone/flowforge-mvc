@@ -122,6 +122,8 @@ Las condiciones se evalúan con operadores fijos (`>`, `>=`, `<`, `<=`, `==`, `!
 | POST | `/logout` | Cerrar sesión | Con sesión |
 | GET / POST | `/admin/usuarios` | Usuarios | Administrador |
 | GET / POST | `/admin/procesos` | Procesos | Administrador |
+| POST | `/admin/procesos/:id/editar` | Editar proceso sin versiones publicadas | Administrador |
+| POST | `/admin/procesos/:id/eliminar` | Eliminar proceso y sus borradores | Administrador |
 | GET / POST | `/admin/versiones` | Versiones | Administrador |
 | GET | `/admin/versiones/:id/disenar` | Diseñador de nodos y transiciones | Administrador |
 | POST | `/admin/versiones/:id/publicar` | Validar y publicar | Administrador |
@@ -130,7 +132,7 @@ Las condiciones se evalúan con operadores fijos (`>`, `>=`, `<`, `<=`, `==`, `!
 | GET | `/solicitudes` | Mis solicitudes (el administrador ve todas) | Con sesión |
 | GET | `/solicitudes/:id` | Estado e historial | Dueño o Administrador |
 | GET | `/tareas` | Bandeja de tareas del rol | Con sesión |
-| POST | `/tareas/:id/decidir` | Aprobar / rechazar | Usuario del rol asignado |
+| POST | `/tareas/:id/decidir` | Aprobar / rechazar | Usuario del rol asignado, distinto del solicitante |
 
 ## 7. Seguridad y validaciones
 
@@ -225,20 +227,31 @@ Los datos locales se guardan en `.tmp/localDiskDb/`. Para empezar desde cero, de
 
 ## 10. Casos de prueba
 
-| Caso | Acción | Resultado esperado |
-|---|---|---|
-| CP-01 | Usuario anónimo entra a `/admin/*` | Redirección a login |
-| CP-02 | Usuario sin rol Administrador accede a una acción de administración | 403 |
-| CP-03 | Registro con email inválido | Error de validación, no se guarda |
-| CP-04 | Publicar un flujo sin Inicio o sin Fin | Publicación rechazada con motivo |
-| CP-05 | Transición hacia un nodo inexistente | Publicación rechazada |
-| CP-06 | Compra de USD 1500 con umbral de 1000 | Tarea para Gerente |
-| CP-07 | Compra de USD 500 con umbral de 1000 | Tarea para Supervisor |
-| CP-08 | Aprobador válido aprueba | La instancia avanza y queda en el historial |
-| CP-09 | Repetir la decisión sobre una tarea resuelta | 409, sin duplicar la transición |
-| CP-10 | Publicar una nueva versión con instancias en curso | Cada instancia conserva su versión original |
-| CP-11 | Rechazar una solicitud | Fin "Rechazada" y evento registrado |
-| CP-12 | Condición sin ruta aplicable ni ruta por defecto | Instancia en estado de error controlado |
+Los casos están automatizados en `test/flujo.test.js` (Node `node:test`). Levantan Sails con una base en memoria, así que no tocan los datos locales ni producción:
+
+```bash
+npm run custom-tests
+```
+
+| Caso | Acción | Resultado esperado | Resultado |
+|---|---|---|---|
+| CP-01 | Usuario anónimo entra a `/admin/*` | Redirección a login | ✅ Automatizado |
+| CP-02 | Usuario sin rol Administrador accede a una acción de administración | 403 | ✅ Automatizado |
+| CP-03 | Registro con email inválido | Error de validación, no se guarda | ✅ Automatizado |
+| CP-04 | Publicar un flujo sin Inicio o sin Fin | Publicación rechazada con motivo (422) | ✅ Automatizado |
+| CP-05 | Transición hacia un nodo inexistente | Publicación rechazada | ✅ Automatizado |
+| CP-06 | Compra de USD 1500 con umbral de 1000 | Tarea para Gerente | ✅ Automatizado |
+| CP-07 | Compra de USD 500 con umbral de 1000 | Tarea para Supervisor | ✅ Automatizado |
+| CP-08 | Aprobador válido aprueba | La instancia avanza y queda en el historial | ✅ Automatizado |
+| CP-09 | Repetir la decisión sobre una tarea resuelta | 409, sin duplicar la transición | ✅ Automatizado |
+| CP-10 | Publicar una nueva versión con instancias en curso | Cada instancia conserva su versión original | ✅ Automatizado |
+| CP-11 | Rechazar una solicitud | Fin "Rechazada" y evento registrado | ✅ Automatizado |
+| CP-12 | Condición sin ruta aplicable ni ruta por defecto | Instancia en estado de error controlado | ✅ Automatizado |
+| CP-13 | El solicitante intenta decidir su propia solicitud | 403, la tarea sigue pendiente | ✅ Automatizado |
+
+Resultado de la última ejecución: **13 pruebas, 13 aprobadas, 0 fallidas**.
+
+Además, el flujo de compras se verificó en producción con tres solicitudes reales (USD 1500 aprobada por Gerencia, USD 500 aprobada y USD 500 rechazada por Supervisión).
 
 ## 11. Despliegue en producción
 
@@ -252,7 +265,27 @@ En producción (`NODE_ENV=production`) se usan las siguientes variables de entor
 
 - **URL pública:** https://flowforge-mvc.onrender.com
 
-## 12. Contexto académico
+## 12. Commits principales
+
+Historial completo: https://github.com/Mateocorone/flowforge-mvc/commits/main
+
+| Ticket | Commit | Cambio |
+|---|---|---|
+| KAN-25 | [`7570737`](https://github.com/Mateocorone/flowforge-mvc/commit/7570737) | Servicio validador de flujo |
+| KAN-26 | [`f59e2a3`](https://github.com/Mateocorone/flowforge-mvc/commit/f59e2a3) | Publicar versiones de proceso |
+| KAN-27 | [`ebb8163`](https://github.com/Mateocorone/flowforge-mvc/commit/ebb8163) | Servicio MotorFlujos con iniciarInstancia |
+| KAN-28 | [`70de68e`](https://github.com/Mateocorone/flowforge-mvc/commit/70de68e) | Evaluación de condiciones y elección de ruta |
+| KAN-28 | [`bf7a889`](https://github.com/Mateocorone/flowforge-mvc/commit/bf7a889) | Ciclo avanzar() del motor de flujos |
+| KAN-29 | [`ba88c1e`](https://github.com/Mateocorone/flowforge-mvc/commit/ba88c1e) | El motor crea la tarea de aprobación para el rol |
+| KAN-30 | [`2c6a458`](https://github.com/Mateocorone/flowforge-mvc/commit/2c6a458) | Resolver tarea de aprobación (aprobar/rechazar) |
+| KAN-31 | [`9fbaa8e`](https://github.com/Mateocorone/flowforge-mvc/commit/9fbaa8e) | Detalle de solicitud con línea de tiempo del historial |
+| KAN-23 | [`d6e20a8`](https://github.com/Mateocorone/flowforge-mvc/commit/d6e20a8) | Editar y eliminar procesos; versión 1 automática |
+| KAN-36 | [`e4fedfe`](https://github.com/Mateocorone/flowforge-mvc/commit/e4fedfe) | Botón Diseñar en la lista de versiones |
+| KAN-37 | [`6740772`](https://github.com/Mateocorone/flowforge-mvc/commit/6740772) | Rol visible en el menú y bloqueo de autoaprobación |
+| KAN-38 | [`8fc0161`](https://github.com/Mateocorone/flowforge-mvc/commit/8fc0161) | Avisos en pantalla en lugar de alert() |
+| KAN-38 | [`c756c19`](https://github.com/Mateocorone/flowforge-mvc/commit/c756c19) | Ventana de confirmación propia |
+
+## 13. Contexto académico
 
 **Universidad:** Universidad de Las Américas (UDLA)
 **Asignatura:** Ingeniería Web
