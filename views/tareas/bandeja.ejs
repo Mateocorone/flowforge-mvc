@@ -44,9 +44,9 @@
                             data-id="<%= t.id %>" maxlength="500"
                             placeholder="Comentario (opcional)"></textarea>
                   <button class="btn btn-success btn-sm btn-decidir"
-                          data-id="<%= t.id %>" data-decision="aprobado">Aprobar</button>
+                          data-id="<%= t.id %>" data-instancia="<%= t.instancia.id %>" data-decision="aprobado">Aprobar</button>
                   <button class="btn btn-outline-danger btn-sm btn-decidir"
-                          data-id="<%= t.id %>" data-decision="rechazado">Rechazar</button>
+                          data-id="<%= t.id %>" data-instancia="<%= t.instancia.id %>" data-decision="rechazado">Rechazar</button>
                 </td>
               </tr>
             <% }); %>
@@ -65,7 +65,15 @@
         const decision = boton.dataset.decision;
         const comentario = document.querySelector('.comentario[data-id="' + id + '"]').value;
 
-        if (!confirm('¿Confirmas que la solicitud queda ' + decision + '?')) return;
+        const aprobar = decision === 'aprobado';
+        const seguro = await confirmar({
+          titulo: (aprobar ? '¿Aprobar' : '¿Rechazar') + ' la solicitud #' + boton.dataset.instancia + '?',
+          mensaje: 'Esta decisión es definitiva y no se puede cambiar después.' +
+            (comentario ? '\n\nComentario: ' + comentario : ''),
+          textoAceptar: aprobar ? 'Sí, aprobar' : 'Sí, rechazar',
+          tipo: aprobar ? 'exito' : 'peligro'
+        });
+        if (!seguro) return;
 
         // Desactivar los dos botones de esa fila para evitar doble clic
         document.querySelectorAll('.btn-decidir[data-id="' + id + '"]').forEach(function (b) {

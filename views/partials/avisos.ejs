@@ -116,6 +116,83 @@
       document.getElementById(esError ? 'ff-avisos-error' : 'ff-avisos-exito').appendChild(caja);
     };
 
+    // Ventana de confirmación propia (reemplaza a confirm()).
+    // Bloquea la página hasta que el usuario elija; devuelve una promesa true/false.
+    window.confirmar = function (opciones) {
+      const o = opciones || {};
+      const colores = { peligro: 'btn-danger', exito: 'btn-success', normal: 'btn-primary' };
+      return new Promise(function (resolver) {
+        const anterior = document.activeElement;
+
+        const fondo = document.createElement('div');
+        fondo.className = 'position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center p-3';
+        fondo.style.cssText = 'z-index:1090;background:rgba(15,23,42,.55);';
+
+        const ventana = document.createElement('div');
+        ventana.className = 'bg-white rounded-3 shadow-lg p-4';
+        ventana.style.cssText = 'max-width:440px;width:100%;';
+        ventana.setAttribute('role', 'alertdialog');
+        ventana.setAttribute('aria-modal', 'true');
+        ventana.setAttribute('aria-labelledby', 'ff-confirmar-titulo');
+
+        const titulo = document.createElement('h2');
+        titulo.id = 'ff-confirmar-titulo';
+        titulo.className = 'h5 mb-2';
+        titulo.textContent = o.titulo || '¿Confirmas esta acción?';
+        const mensaje = document.createElement('p');
+        mensaje.className = 'text-muted mb-4';
+        mensaje.style.whiteSpace = 'pre-line';
+        mensaje.textContent = o.mensaje || 'Esta acción no se puede deshacer.';
+
+        const botones = document.createElement('div');
+        botones.className = 'd-flex justify-content-end gap-2';
+        const cancelar = document.createElement('button');
+        cancelar.type = 'button';
+        cancelar.className = 'btn btn-outline-secondary';
+        cancelar.textContent = o.textoCancelar || 'Cancelar';
+        const aceptar = document.createElement('button');
+        aceptar.type = 'button';
+        aceptar.className = 'btn ' + (colores[o.tipo] || colores.normal);
+        aceptar.textContent = o.textoAceptar || 'Aceptar';
+        botones.append(cancelar, aceptar);
+        ventana.append(titulo, mensaje, botones);
+        fondo.appendChild(ventana);
+
+        // Lo que está detrás queda inactivo mientras la ventana está abierta
+        const fondoPagina = Array.from(document.body.children);
+        fondoPagina.forEach(function (el) { el.inert = true; });
+        document.body.style.overflow = 'hidden';
+        document.body.appendChild(fondo);
+
+        const cerrar = function (respuesta) {
+          document.removeEventListener('keydown', teclas, true);
+          fondoPagina.forEach(function (el) { el.inert = false; });
+          document.body.style.overflow = '';
+          fondo.remove();
+          if (anterior && anterior.focus) anterior.focus();
+          resolver(respuesta);
+        };
+        // Esc = Cancelar; Tab se mantiene dentro de la ventana
+        const teclas = function (e) {
+          if (e.key === 'Escape') { e.preventDefault(); cerrar(false); }
+          if (e.key === 'Tab') {
+            e.preventDefault();
+            (document.activeElement === cancelar ? aceptar : cancelar).focus();
+          }
+        };
+        document.addEventListener('keydown', teclas, true);
+        // Un clic fuera de la ventana no la cierra: hay que decidir
+        fondo.addEventListener('click', function (e) {
+          if (e.target === fondo) {
+            ventana.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.03)' }, { transform: 'scale(1)' }], 200);
+          }
+        });
+        cancelar.addEventListener('click', function () { cerrar(false); });
+        aceptar.addEventListener('click', function () { cerrar(true); });
+        cancelar.focus();
+      });
+    };
+
     // Guarda el aviso, recarga la página y lo muestra al volver
     window.avisoYRecargar = function (mensaje, tipo) {
       try {

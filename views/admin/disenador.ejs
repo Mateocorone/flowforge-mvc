@@ -401,7 +401,13 @@
     // ===== ELIMINAR (nodos y transiciones) =====
     document.querySelectorAll('.btn-eliminar').forEach(function (boton) {
       boton.addEventListener('click', async function () {
-        if (!confirm('¿Eliminar este elemento?')) return;
+        const seguro = await confirmar({
+          titulo: '¿Eliminar este elemento?',
+          mensaje: 'Se quitará de esta versión en borrador. Esta acción no se puede deshacer.',
+          textoAceptar: 'Sí, eliminar',
+          tipo: 'peligro'
+        });
+        if (!seguro) return;
         if (await enviar(boton.dataset.url)) {
           avisoYRecargar('Elemento eliminado', 'exito');
         }
