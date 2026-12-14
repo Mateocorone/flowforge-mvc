@@ -19,6 +19,8 @@ module.exports.policies = {
   // Administración de procesos
   'proceso/index': 'esAdministrador',
   'proceso/crear': 'esAdministrador',
+  'proceso/editar': 'esAdministrador',
+  'proceso/eliminar': 'esAdministrador',
 
   // Administración de versiones
   'versionproceso/index': 'esAdministrador',

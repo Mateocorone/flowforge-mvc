@@ -26,6 +26,10 @@
 
       <form id="formProceso" class="card p-4">
 
+        <div id="modoEdicion" class="alert alert-warning py-2 d-none">
+          Editando el proceso <strong id="editandoNombre"></strong>
+        </div>
+
         <div class="mb-3">
           <label for="nombre" class="form-label">
             Nombre del proceso
@@ -51,7 +55,7 @@
             rows="3"></textarea>
         </div>
 
-        <div class="mb-3">
+        <div class="mb-3" id="grupoCreador">
           <label for="creador" class="form-label">
             Usuario creador
           </label>
@@ -75,9 +79,14 @@
           </select>
         </div>
 
-        <button type="submit" class="btn btn-primary">
-          Registrar proceso
-        </button>
+        <div class="d-flex gap-2">
+          <button type="submit" id="btnGuardar" class="btn btn-primary flex-grow-1">
+            Registrar proceso
+          </button>
+          <button type="button" id="btnCancelarEdicion" class="btn btn-outline-secondary d-none">
+            Cancelar edición
+          </button>
+        </div>
 
       </form>
     </section>
@@ -95,11 +104,22 @@
               <th>Nombre</th>
               <th>Descripción</th>
               <th>Creador</th>
+              <th>Versiones</th>
+              <th class="text-end">Acciones</th>
             </tr>
           </thead>
 
           <tbody>
-            <% procesos.forEach(function(proceso) { %>
+            <% if (procesos.length === 0) { %>
+              <tr>
+                <td colspan="6" class="text-center text-muted py-4">
+                  Todavía no hay procesos. Registra el primero con el formulario de arriba.
+                </td>
+              </tr>
+            <% } %>
+            <% procesos.forEach(function(proceso) {
+                 const versiones = proceso.versiones || [];
+                 const publicadas = versiones.filter(function (v) { return v.estado === 'publicada'; }).length; %>
               <tr>
                 <td><%= proceso.id %></td>
                 <td><%= proceso.nombre %></td>
@@ -108,6 +128,33 @@
                   <%= proceso.creador
                     ? proceso.creador.nombre
                     : 'Sin creador' %>
+                </td>
+                <td>
+                  <%= versiones.length %>
+                  <% if (publicadas) { %>
+                    <span class="badge bg-success ms-1"><%= publicadas %> publicada<%= publicadas > 1 ? 's' : '' %></span>
+                  <% } %>
+                </td>
+                <td class="text-end text-nowrap">
+                  <% if (publicadas) { %>
+                    <span class="text-muted small"
+                          title="Tiene versiones publicadas con solicitudes e historial">
+                      Protegido
+                    </span>
+                  <% } else { %>
+                    <button type="button" class="btn btn-sm btn-outline-primary btn-editar"
+                            data-id="<%= proceso.id %>"
+                            data-nombre="<%= proceso.nombre %>"
+                            data-descripcion="<%= proceso.descripcion || '' %>">
+                      Editar
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-danger btn-eliminar"
+                            data-id="<%= proceso.id %>"
+                            data-nombre="<%= proceso.nombre %>"
+                            data-versiones="<%= versiones.length %>">
+                      Eliminar
+                    </button>
+                  <% } %>
                 </td>
               </tr>
             <% }); %>
@@ -122,42 +169,93 @@
 
   <script>
     const formulario = document.getElementById('formProceso');
+    const token = document.querySelector('input[name="_csrf"]').value;
+    const campoNombre = document.getElementById('nombre');
+    const campoDescripcion = document.getElementById('descripcion');
+    const campoCreador = document.getElementById('creador');
+    const btnGuardar = document.getElementById('btnGuardar');
+    const btnCancelar = document.getElementById('btnCancelarEdicion');
+    let editandoId = null;   // null = registrar; un id = editar ese proceso
 
-    formulario.addEventListener('submit', async function(event) {
-      event.preventDefault();
-
-      const datos = {
-        nombre: document.getElementById('nombre').value,
-        descripcion: document.getElementById('descripcion').value,
-        creador: document.getElementById('creador').value
-      };
-
+    async function enviar(url, datos) {
       try {
-        const token = document.querySelector('input[name="_csrf"]').value;
-
-        const respuesta = await fetch('/admin/procesos', {
-
+        const respuesta = await fetch(url, {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-CSRF-Token': token
-          },
-          body: JSON.stringify(datos)
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token },
+          body: JSON.stringify(datos || {})
         });
-
-        const resultado = await respuesta.json();
-
+        const resultado = await respuesta.json().catch(function () { return {}; });
         if (!respuesta.ok) {
-          aviso(resultado.error || 'No se pudo registrar', 'error');
-          return;
+          aviso(resultado.error || 'Error HTTP ' + respuesta.status, 'error');
+          return null;
         }
-
-        avisoYRecargar(resultado.mensaje, 'exito');
-
+        return resultado;
       } catch (error) {
         console.error(error);
         aviso('Error al comunicarse con el servidor', 'error');
+        return null;
       }
+    }
+
+    // Pasar el formulario a modo edición (el creador no se cambia)
+    function modoEditar(boton) {
+      editandoId = boton.dataset.id;
+      campoNombre.value = boton.dataset.nombre;
+      campoDescripcion.value = boton.dataset.descripcion;
+      document.getElementById('grupoCreador').classList.add('d-none');
+      campoCreador.required = false;
+      document.getElementById('editandoNombre').textContent = boton.dataset.nombre;
+      document.getElementById('modoEdicion').classList.remove('d-none');
+      btnGuardar.textContent = 'Guardar cambios';
+      btnCancelar.classList.remove('d-none');
+      formulario.scrollIntoView({ behavior: 'smooth' });
+      campoNombre.focus();
+    }
+
+    function modoRegistrar() {
+      editandoId = null;
+      formulario.reset();
+      document.getElementById('grupoCreador').classList.remove('d-none');
+      campoCreador.required = true;
+      document.getElementById('modoEdicion').classList.add('d-none');
+      btnGuardar.textContent = 'Registrar proceso';
+      btnCancelar.classList.add('d-none');
+    }
+
+    btnCancelar.addEventListener('click', modoRegistrar);
+
+    formulario.addEventListener('submit', async function (event) {
+      event.preventDefault();
+      const datos = { nombre: campoNombre.value, descripcion: campoDescripcion.value };
+
+      if (editandoId) {
+        const resultado = await enviar('/admin/procesos/' + editandoId + '/editar', datos);
+        if (resultado) avisoYRecargar(resultado.mensaje, 'exito');
+        return;
+      }
+
+      datos.creador = campoCreador.value;
+      const resultado = await enviar('/admin/procesos', datos);
+      if (resultado) avisoYRecargar(resultado.mensaje, 'exito');
+    });
+
+    document.querySelectorAll('.btn-editar').forEach(function (boton) {
+      boton.addEventListener('click', function () { modoEditar(boton); });
+    });
+
+    document.querySelectorAll('.btn-eliminar').forEach(function (boton) {
+      boton.addEventListener('click', async function () {
+        const versiones = Number(boton.dataset.versiones);
+        const seguro = await confirmar({
+          titulo: '¿Eliminar el proceso "' + boton.dataset.nombre + '"?',
+          mensaje: 'También se eliminarán sus ' + versiones + ' versión(es) en borrador con sus nodos y transiciones. Esta acción no se puede deshacer.',
+          textoAceptar: 'Sí, eliminar',
+          tipo: 'peligro'
+        });
+        if (!seguro) return;
+        const resultado = await enviar('/admin/procesos/' + boton.dataset.id + '/eliminar');
+        if (resultado) avisoYRecargar(resultado.mensaje, 'exito');
+      });
     });
   </script>
 

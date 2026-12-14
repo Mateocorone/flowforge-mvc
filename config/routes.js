@@ -23,6 +23,8 @@ module.exports.routes = {
 
   'GET /admin/procesos': 'ProcesoController.index',
   'POST /admin/procesos': 'ProcesoController.crear',
+  'POST /admin/procesos/:id/editar': 'ProcesoController.editar',
+  'POST /admin/procesos/:id/eliminar': 'ProcesoController.eliminar',
 
   'GET /admin/versiones': 'VersionProcesoController.index',
   'POST /admin/versiones': 'VersionProcesoController.crear',
