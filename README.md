@@ -91,6 +91,240 @@ Relaciones principales:
 - InstanciaProceso 1—N TareaAprobacion y HistorialEvento.
 - Rol 1—N Usuario.
 
+### Diagrama entidad-relación
+
+Generado a partir de `api/models/` y verificado contra las tablas de PostgreSQL en producción. Todas las tablas tienen además `id` (PK autoincremental), `createdAt` y `updatedAt`, que Sails agrega por defecto.
+
+```mermaid
+erDiagram
+    ROL ||--o{ USUARIO : "asigna"
+    USUARIO ||--o{ PROCESO : "crea"
+    PROCESO ||--|{ VERSIONPROCESO : "tiene"
+    VERSIONPROCESO ||--o{ NODO : "contiene"
+    VERSIONPROCESO ||--o{ TRANSICION : "contiene"
+    NODO ||--o{ TRANSICION : "origen"
+    NODO ||--o{ TRANSICION : "destino"
+    VERSIONPROCESO ||--o{ INSTANCIAPROCESO : "se ejecuta en"
+    USUARIO ||--o{ INSTANCIAPROCESO : "solicita"
+    NODO |o--o{ INSTANCIAPROCESO : "nodo actual"
+    INSTANCIAPROCESO ||--o{ TAREAAPROBACION : "genera"
+    NODO ||--o{ TAREAAPROBACION : "en el paso"
+    ROL ||--o{ TAREAAPROBACION : "rol asignado"
+    USUARIO |o--o{ TAREAAPROBACION : "resuelve"
+    INSTANCIAPROCESO ||--o{ HISTORIALEVENTO : "registra"
+    NODO |o--o{ HISTORIALEVENTO : "ocurre en"
+    USUARIO |o--o{ HISTORIALEVENTO : "actor"
+
+    ROL {
+        int id PK
+        string nombre UK
+        string descripcion
+    }
+    USUARIO {
+        int id PK
+        string nombre
+        string email UK
+        string passwordHash "bcrypt"
+        int rol FK
+    }
+    PROCESO {
+        int id PK
+        string nombre
+        string descripcion
+        int creador FK
+    }
+    VERSIONPROCESO {
+        int id PK
+        int numero
+        string estado "borrador | publicada"
+        timestamp fechaPublicacion
+        int proceso FK
+    }
+    NODO {
+        int id PK
+        string nombre
+        string tipo "inicio | condicion | aprobacion | fin"
+        json configJson "rolId, rolNombre"
+        float posX
+        float posY
+        int version FK
+    }
+    TRANSICION {
+        int id PK
+        string nombre
+        json condicionJson "campo, operador, valor"
+        int prioridad
+        boolean esDefault
+        int version FK
+        int origen FK
+        int destino FK
+    }
+    INSTANCIAPROCESO {
+        int id PK
+        string estado "en_curso | finalizada | error"
+        string resultado
+        json datosJson
+        timestamp finalizadoEn
+        int version FK
+        int solicitante FK
+        int nodoActual FK
+    }
+    TAREAAPROBACION {
+        int id PK
+        string estado "pendiente | resuelta"
+        string decision "aprobado | rechazado"
+        string comentario
+        timestamp resueltoEn
+        int instancia FK
+        int nodo FK
+        int rolAsignado FK
+        int resueltoPor FK
+    }
+    HISTORIALEVENTO {
+        int id PK
+        string tipoEvento
+        json detalleJson
+        int instancia FK
+        int nodo FK
+        int actor FK
+    }
+```
+
+### Diagrama de clases (MVC)
+
+Controladores que atienden las rutas, servicios del core y modelos que usan.
+
+```mermaid
+classDiagram
+    direction LR
+
+    class ProcesoController {
+        +index()
+        +crear()
+        +editar()
+        +eliminar()
+    }
+    class VersionProcesoController {
+        +index()
+        +crear()
+        +disenar()
+        +publicar()
+    }
+    class NodoController {
+        +index()
+        +crear()
+        +eliminar()
+    }
+    class TransicionController {
+        +index()
+        +crear()
+        +eliminar()
+    }
+    class InstanciaController {
+        +nueva()
+        +crear()
+        +lista()
+        +detalle()
+    }
+    class TareaController {
+        +bandeja()
+        +decidir()
+    }
+    class UsuarioController {
+        +index()
+        +crear()
+    }
+    class AuthController {
+        +login()
+        +ingresar()
+        +salir()
+    }
+
+    class MotorFlujoService {
+        <<service>>
+        +iniciarInstancia(versionId, solicitanteId, datos)
+        +avanzar(instanciaId)
+        +moverA(instancia, transicion)
+        +crearTarea(instancia, nodo)
+        +resolverTarea(tareaId, usuario, decision, comentario)
+        +finalizar(instancia, nodoFin)
+        +marcarError(instancia, nodo, mensaje)
+        +evaluarCondicion(condicion, datos)
+        +elegirTransicion(salidas, datos)
+    }
+    class ValidadorFlujoService {
+        <<service>>
+        +validarVersion(versionId) valido, errores
+    }
+
+    class Proceso {
+        +nombre
+        +descripcion
+    }
+    class VersionProceso {
+        +numero
+        +estado
+        +fechaPublicacion
+    }
+    class Nodo {
+        +nombre
+        +tipo
+        +configJson
+    }
+    class Transicion {
+        +condicionJson
+        +prioridad
+        +esDefault
+    }
+    class InstanciaProceso {
+        +estado
+        +resultado
+        +datosJson
+    }
+    class TareaAprobacion {
+        +estado
+        +decision
+        +comentario
+    }
+    class HistorialEvento {
+        +tipoEvento
+        +detalleJson
+    }
+    class Usuario {
+        +nombre
+        +email
+        +passwordHash
+    }
+    class Rol {
+        +nombre
+    }
+
+    Rol "1" --> "*" Usuario
+    Usuario "1" --> "*" Proceso : creador
+    Proceso "1" *-- "1..*" VersionProceso
+    VersionProceso "1" *-- "*" Nodo
+    VersionProceso "1" *-- "*" Transicion
+    Transicion --> Nodo : origen / destino
+    InstanciaProceso --> VersionProceso
+    InstanciaProceso "1" *-- "*" TareaAprobacion
+    InstanciaProceso "1" *-- "*" HistorialEvento
+    TareaAprobacion --> Rol : rolAsignado
+
+    VersionProcesoController ..> ValidadorFlujoService : publicar
+    InstanciaController ..> MotorFlujoService : iniciar y avanzar
+    TareaController ..> MotorFlujoService : resolverTarea
+    MotorFlujoService ..> InstanciaProceso
+    MotorFlujoService ..> TareaAprobacion
+    MotorFlujoService ..> HistorialEvento
+    ValidadorFlujoService ..> Nodo
+    ValidadorFlujoService ..> Transicion
+    ProcesoController ..> Proceso
+    NodoController ..> Nodo
+    TransicionController ..> Transicion
+    UsuarioController ..> Usuario
+    AuthController ..> Usuario
+```
+
 ## 5. Cómo funciona el motor (core)
 
 1. **Diseño.** El administrador crea un proceso y una versión en borrador. Luego agrega nodos y transiciones en el diseñador.
