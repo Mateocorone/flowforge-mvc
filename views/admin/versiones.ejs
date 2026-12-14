@@ -179,22 +179,21 @@
         try {
           resultado = JSON.parse(texto);
         } catch {
-          alert('Error HTTP ' + respuesta.status);
+          aviso('Error HTTP ' + respuesta.status, 'error');
           console.error(texto);
           return;
         }
 
         if (!respuesta.ok) {
-          alert(resultado.error || 'No se pudo crear la versión');
+          aviso(resultado.error || 'No se pudo crear la versión', 'error');
           return;
         }
 
-        alert(resultado.mensaje);
-        window.location.reload();
+        avisoYRecargar(resultado.mensaje, 'exito');
 
       } catch (error) {
         console.error(error);
-        alert('No se pudo conectar con el servidor');
+        aviso('No se pudo conectar con el servidor', 'error');
       }
     });
 
@@ -219,16 +218,15 @@
             const detalles = resultado.detalles
               ? '\n\n- ' + resultado.detalles.join('\n- ')
               : '';
-            alert(resultado.error + detalles);
+            aviso(resultado.error + detalles, 'error');
             return;
           }
 
-          alert(resultado.mensaje);
-          window.location.reload();
+          avisoYRecargar(resultado.mensaje, 'exito');
 
         } catch (error) {
           console.error(error);
-          alert('Error de comunicación con el servidor');
+          aviso('Error de comunicación con el servidor', 'error');
         }
       });
     });

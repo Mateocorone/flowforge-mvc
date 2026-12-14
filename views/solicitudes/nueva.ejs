@@ -87,20 +87,19 @@
         const resultado = await respuesta.json();
 
         if (!respuesta.ok) {
-          alert(resultado.error || 'No se pudo crear la solicitud');
+          aviso(resultado.error || 'No se pudo crear la solicitud', 'error');
           return;
         }
 
-        alert(
+        avisoYRecargar(
           resultado.mensaje + ' (#' + resultado.instanciaId + ')\n' +
           'Estado: ' + resultado.estado + '\n' +
           'Ahora en: ' + resultado.nodoActual
-        );
-        window.location.reload();
+        , 'exito');
 
       } catch (error) {
         console.error(error);
-        alert('No se pudo conectar con el servidor');
+        aviso('No se pudo conectar con el servidor', 'error');
       }
     });
   </script>

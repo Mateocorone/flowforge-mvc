@@ -275,22 +275,21 @@
           try {
             resultado = JSON.parse(texto);
           } catch {
-            alert('Error HTTP ' + respuesta.status);
+            aviso('Error HTTP ' + respuesta.status, 'error');
             console.error(texto);
             return;
           }
 
           if (!respuesta.ok) {
-            alert(resultado.error || 'No se pudo registrar');
+            aviso(resultado.error || 'No se pudo registrar', 'error');
             return;
           }
 
-          alert(resultado.mensaje);
-          window.location.reload();
+          avisoYRecargar(resultado.mensaje, 'exito');
 
         } catch (error) {
           console.error(error);
-          alert('Error de comunicación con el servidor');
+          aviso('Error de comunicación con el servidor', 'error');
         }
       });
   </script>

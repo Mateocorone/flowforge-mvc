@@ -266,14 +266,14 @@
           const detalles = resultado.detalles
             ? '\n\n- ' + resultado.detalles.join('\n- ')
             : '';
-          alert((resultado.error || 'Ocurrió un error') + detalles);
+          aviso((resultado.error || 'Ocurrió un error') + detalles, 'error');
           return null;
         }
         return resultado;
 
       } catch (error) {
         console.error(error);
-        alert('No se pudo conectar con el servidor');
+        aviso('No se pudo conectar con el servidor', 'error');
         return null;
       }
     }
@@ -305,7 +305,7 @@
         }
 
         if (await enviar('/admin/nodos', datos)) {
-          window.location.reload();
+          avisoYRecargar('Nodo agregado', 'exito');
         }
       });
     }
@@ -393,7 +393,7 @@
         }
 
         if (await enviar('/admin/transiciones', datos)) {
-          window.location.reload();
+          avisoYRecargar('Transición agregada', 'exito');
         }
       });
     }
@@ -403,7 +403,7 @@
       boton.addEventListener('click', async function () {
         if (!confirm('¿Eliminar este elemento?')) return;
         if (await enviar(boton.dataset.url)) {
-          window.location.reload();
+          avisoYRecargar('Elemento eliminado', 'exito');
         }
       });
     });
@@ -415,8 +415,7 @@
       btnPublicar.addEventListener('click', async function () {
         const resultado = await enviar('/admin/versiones/' + versionId + '/publicar');
         if (resultado) {
-          alert(resultado.mensaje);
-          window.location.reload();
+          avisoYRecargar(resultado.mensaje, 'exito');
         }
       });
     }

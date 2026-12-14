@@ -85,20 +85,19 @@
           const resultado = await respuesta.json();
 
           if (!respuesta.ok) {
-            alert(resultado.error || 'No se pudo registrar la decisión');
+            avisoYRecargar(resultado.error || 'No se pudo registrar la decisión', 'error');
           } else {
-            alert(
+            avisoYRecargar(
               resultado.mensaje + '\n' +
               'Estado: ' + resultado.estado + '\n' +
-              'Resultado: ' + (resultado.resultado || resultado.nodoActual)
+              'Resultado: ' + (resultado.resultado || resultado.nodoActual),
+              'exito'
             );
           }
         } catch (error) {
           console.error(error);
-          alert('No se pudo conectar con el servidor');
+          avisoYRecargar('No se pudo conectar con el servidor', 'error');
         }
-
-        window.location.reload();
       });
     });
   </script>

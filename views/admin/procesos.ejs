@@ -148,16 +148,15 @@
         const resultado = await respuesta.json();
 
         if (!respuesta.ok) {
-          alert(resultado.error || 'No se pudo registrar');
+          aviso(resultado.error || 'No se pudo registrar', 'error');
           return;
         }
 
-        alert(resultado.mensaje);
-        window.location.reload();
+        avisoYRecargar(resultado.mensaje, 'exito');
 
       } catch (error) {
         console.error(error);
-        alert('Error al comunicarse con el servidor');
+        aviso('Error al comunicarse con el servidor', 'error');
       }
     });
   </script>

@@ -1,0 +1,138 @@
+<%# Avisos de FlowForge: reemplazan a alert() en todas las vistas.
+    Éxito: verde, esquina inferior derecha, se va solo a los 4 s.
+    Error: rojo, esquina inferior izquierda, marca el campo con problema
+    y permite abrir "Ver detalles"; se va solo a los 10 s (se pausa con el mouse). %>
+<div id="ff-avisos-exito" class="position-fixed bottom-0 end-0 p-3 d-flex flex-column gap-2"
+     style="z-index: 1080; max-width: 380px;" aria-live="polite"></div>
+<div id="ff-avisos-error" class="position-fixed bottom-0 start-0 p-3 d-flex flex-column gap-2"
+     style="z-index: 1080; max-width: 420px;" aria-live="assertive"></div>
+<script>
+  (function () {
+    const normalizar = function (t) {
+      return String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    };
+
+    // Busca en el formulario los campos que menciona el mensaje y los marca en rojo
+    const marcarCampos = function (mensaje) {
+      document.querySelectorAll('.ff-invalido').forEach(function (c) {
+        c.classList.remove('is-invalid', 'ff-invalido');
+      });
+      document.querySelectorAll('.ff-feedback').forEach(function (f) { f.remove(); });
+
+      const texto = normalizar(mensaje);
+      const marcados = [];
+      document.querySelectorAll('label[for]').forEach(function (label) {
+        const campo = document.getElementById(label.htmlFor);
+        if (!campo || campo.type === 'hidden' || campo.type === 'checkbox') return;
+        const palabras = normalizar(label.textContent).split(/[^a-zñ]+/).filter(function (p) {
+          return p.length > 3;
+        });
+        if (!palabras.some(function (p) { return texto.includes(p); })) return;
+
+        campo.classList.add('is-invalid', 'ff-invalido');
+        const nota = document.createElement('div');
+        nota.className = 'invalid-feedback ff-feedback';
+        nota.textContent = String(mensaje).split('\n')[0];
+        campo.insertAdjacentElement('afterend', nota);
+        const limpiar = function () {
+          campo.classList.remove('is-invalid', 'ff-invalido');
+          nota.remove();
+        };
+        campo.addEventListener('input', limpiar, { once: true });
+        campo.addEventListener('change', limpiar, { once: true });
+        marcados.push({ campo: campo, nombre: label.textContent.trim() });
+      });
+      if (marcados.length) marcados[0].campo.focus();
+      return marcados.map(function (m) { return m.nombre; });
+    };
+
+    // Aviso en pantalla. tipo: 'exito' | 'error' | 'info'
+    window.aviso = function (mensaje, tipo) {
+      const esError = tipo === 'error';
+      const lineas = String(mensaje || '').split('\n');
+      const titulo = lineas[0];
+      const resto = lineas.slice(1).join('\n').trim();
+
+      const caja = document.createElement('div');
+      caja.className = 'alert shadow mb-0 ' +
+        (esError ? 'alert-danger' : tipo === 'exito' ? 'alert-success' : 'alert-info');
+      caja.setAttribute('role', esError ? 'alert' : 'status');
+      caja.style.transition = 'opacity .3s';
+
+      const cabecera = document.createElement('div');
+      cabecera.className = 'd-flex align-items-start gap-2';
+      const icono = document.createElement('strong');
+      icono.textContent = esError ? '✕' : '✓';
+      const texto = document.createElement('div');
+      texto.className = 'flex-grow-1 fw-semibold';
+      texto.textContent = titulo;
+      const cerrar = document.createElement('button');
+      cerrar.type = 'button';
+      cerrar.className = 'btn-close btn-sm';
+      cerrar.setAttribute('aria-label', 'Cerrar');
+      cabecera.append(icono, texto, cerrar);
+      caja.appendChild(cabecera);
+
+      if (esError) {
+        const campos = marcarCampos(mensaje);
+        let detalle = resto;
+        if (campos.length) {
+          detalle = 'Campo con problema: ' + campos.join(', ') + (detalle ? '\n\n' + detalle : '');
+        }
+        if (!detalle) {
+          detalle = 'El servidor rechazó la operación. Revisa los datos e inténtalo de nuevo.';
+        }
+        const ver = document.createElement('button');
+        ver.type = 'button';
+        ver.className = 'btn btn-link btn-sm p-0 mt-1 text-danger';
+        ver.textContent = 'Ver detalles ▾';
+        const cuerpo = document.createElement('div');
+        cuerpo.className = 'small mt-2 d-none';
+        cuerpo.style.whiteSpace = 'pre-line';
+        cuerpo.textContent = detalle;
+        ver.addEventListener('click', function () {
+          const oculto = cuerpo.classList.toggle('d-none');
+          ver.textContent = oculto ? 'Ver detalles ▾' : 'Ocultar detalles ▴';
+        });
+        caja.append(ver, cuerpo);
+      } else if (resto) {
+        const cuerpo = document.createElement('div');
+        cuerpo.className = 'small mt-1';
+        cuerpo.style.whiteSpace = 'pre-line';
+        cuerpo.textContent = resto;
+        caja.appendChild(cuerpo);
+      }
+
+      const quitar = function () {
+        caja.style.opacity = '0';
+        setTimeout(function () { caja.remove(); }, 300);
+      };
+      const duracion = esError ? 10000 : 4000;
+      let temporizador = setTimeout(quitar, duracion);
+      caja.addEventListener('mouseenter', function () { clearTimeout(temporizador); });
+      caja.addEventListener('mouseleave', function () { temporizador = setTimeout(quitar, duracion); });
+      cerrar.addEventListener('click', quitar);
+
+      document.getElementById(esError ? 'ff-avisos-error' : 'ff-avisos-exito').appendChild(caja);
+    };
+
+    // Guarda el aviso, recarga la página y lo muestra al volver
+    window.avisoYRecargar = function (mensaje, tipo) {
+      try {
+        sessionStorage.setItem('ff-aviso', JSON.stringify({ mensaje: mensaje, tipo: tipo }));
+      } catch (e) { /* sin almacenamiento: solo recargar */ }
+      window.location.reload();
+    };
+
+    document.addEventListener('DOMContentLoaded', function () {
+      try {
+        const pendiente = sessionStorage.getItem('ff-aviso');
+        if (pendiente) {
+          sessionStorage.removeItem('ff-aviso');
+          const a = JSON.parse(pendiente);
+          window.aviso(a.mensaje, a.tipo);
+        }
+      } catch (e) { /* ignorar */ }
+    });
+  })();
+</script>

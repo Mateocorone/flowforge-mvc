@@ -174,15 +174,14 @@
       const resultado = await respuesta.json();
 
       if (!respuesta.ok) {
-        alert(resultado.error || 'Error al registrar');
+        aviso(resultado.error || 'Error al registrar', 'error');
         return;
       }
 
-      alert(resultado.mensaje);
-      window.location.reload();
+      avisoYRecargar(resultado.mensaje, 'exito');
 
     } catch (error) {
-      alert('No se pudo conectar con el servidor');
+      aviso('No se pudo conectar con el servidor', 'error');
       console.error(error);
     }
   });
