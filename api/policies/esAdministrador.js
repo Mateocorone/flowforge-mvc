@@ -25,6 +25,12 @@ module.exports = async function (req, res, proceed) {
       });
     }
 
+    // Usuario y rol visibles en el menú de administración
+    res.locals.usuarioActual = {
+      nombre: usuario.nombre,
+      rol: usuario.rol.nombre
+    };
+
     // Autorizado: continuar al controlador
     return proceed();
 

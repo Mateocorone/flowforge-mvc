@@ -165,6 +165,11 @@ module.exports = {
             throw crearError(403, 'Esta tarea no corresponde a tu rol');
         }
 
+        // 2.1 Separación de funciones: nadie decide su propia solicitud
+        const instanciaTarea = await InstanciaProceso.findOne({ id: tarea.instancia });
+        if (instanciaTarea && String(instanciaTarea.solicitante) === String(usuario.id)) {
+            throw crearError(403, 'No puedes aprobar ni rechazar tu propia solicitud');
+        }
         // 3. Cerrar la tarea UNA sola vez (el filtro 'pendiente' evita la doble decisión)
         const cerrada = await TareaAprobacion.updateOne({ id: tarea.id, estado: 'pendiente' })
             .set({

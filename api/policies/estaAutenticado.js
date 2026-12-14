@@ -13,6 +13,14 @@ module.exports = async function (req, res, proceed) {
         }
 
         req.usuario = usuario;
+
+        // Usuario y rol visibles en el menú de todas las vistas
+        const rol = await Rol.findOne({ id: usuario.rol });
+        res.locals.usuarioActual = {
+            nombre: usuario.nombre,
+            rol: rol ? rol.nombre : 'Sin rol'
+        };
+
         return proceed();
     } catch (error) {
         sails.log.error('Error de autenticacion:', error);
